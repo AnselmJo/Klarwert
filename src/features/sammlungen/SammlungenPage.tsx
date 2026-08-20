@@ -44,8 +44,8 @@ export function SammlungenPage() {
   });
 
   function invalidate() {
-    queryClient.invalidateQueries({ queryKey: ["collections"] });
-    queryClient.invalidateQueries({ queryKey: ["collection-summaries"] });
+    void queryClient.invalidateQueries({ queryKey: ["collections"] });
+    void queryClient.invalidateQueries({ queryKey: ["collection-summaries"] });
   }
 
   async function handleDelete() {

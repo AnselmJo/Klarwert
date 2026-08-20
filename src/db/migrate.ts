@@ -23,6 +23,7 @@ import fixStaleFkReferences020 from "@/db/migrations/020_fix_stale_fk_references
 import ownAccountSuggestionNotification021 from "@/db/migrations/021_own_account_suggestion_notification.sql?raw";
 import merchantRulesMerge022 from "@/db/migrations/022_merchant_rules_merge.sql?raw";
 import ruleConditionGroups023 from "@/db/migrations/023_rule_condition_groups.sql?raw";
+import pipelineFinalisierung024 from "@/db/migrations/024_pipeline_finalisierung.sql?raw";
 
 interface MigrationDef {
   version: number;
@@ -54,6 +55,7 @@ const MIGRATIONS: MigrationDef[] = [
   { version: 21, name: "own_account_suggestion_notification", sql: ownAccountSuggestionNotification021 },
   { version: 22, name: "merchant_rules_merge", sql: merchantRulesMerge022 },
   { version: 23, name: "rule_condition_groups", sql: ruleConditionGroups023 },
+  { version: 24, name: "pipeline_finalisierung", sql: pipelineFinalisierung024 },
 ];
 
 /**
@@ -141,11 +143,15 @@ async function sanitizeDatabaseState(): Promise<void> {
         try {
           const resM = await db.select<{ count: number }[]>(`select count(*) as count from ${baseName}`);
           mainCount = resM[0]?.count ?? 0;
-        } catch {}
+        } catch {
+          // Tabelle existiert nicht (mehr) oder ist nicht lesbar, mainCount bleibt 0
+        }
         try {
           const resT = await db.select<{ count: number }[]>(`select count(*) as count from ${tempName}`);
           tempCount = resT[0]?.count ?? 0;
-        } catch {}
+        } catch {
+          // Temp-Tabelle existiert nicht (mehr) oder ist nicht lesbar, tempCount bleibt 0
+        }
 
         if (mainCount === 0 && tempCount > 0) {
           await db.execute(`drop table if exists ${baseName}`);

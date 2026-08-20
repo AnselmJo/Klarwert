@@ -39,13 +39,13 @@ export function CustomFieldsManager() {
     if (!editId) return;
     await updateCustomField(editId, editName.trim());
     setEditId(null);
-    queryClient.invalidateQueries({ queryKey: ["custom-fields"] });
+    void queryClient.invalidateQueries({ queryKey: ["custom-fields"] });
   }
 
   async function handleDelete(id: number) {
     if (!confirm("Feld wirklich löschen? Alle zugehörigen Daten gehen verloren.")) return;
     await deleteCustomField(id);
-    queryClient.invalidateQueries({ queryKey: ["custom-fields"] });
+    void queryClient.invalidateQueries({ queryKey: ["custom-fields"] });
   }
 
   if (!customFields || customFields.length === 0) {

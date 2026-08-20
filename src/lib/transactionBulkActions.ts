@@ -38,7 +38,7 @@ export async function applyBulkFieldUpdate(
 
 export async function undoBulkFieldUpdate(payload: BulkFieldUpdatePayload): Promise<void> {
   for (const snapshot of payload.before) {
-    await bulkUpdate([snapshot.id], snapshot.values as UpdateTransactionInput);
+    await bulkUpdate([snapshot.id], snapshot.values);
   }
 }
 

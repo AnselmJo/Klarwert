@@ -128,17 +128,17 @@ export function VermoegenPage() {
       const entries = await Promise.all(
         accountIds.map(async (id) => [id, await getAccountSparkline(id)] as const),
       );
-      return Object.fromEntries(entries) as Record<number, number[]>;
+      return Object.fromEntries(entries);
     },
     enabled: filteredAssets.length > 0,
   });
 
   function invalidateAll() {
-    queryClient.invalidateQueries({ queryKey: ["assets"] });
-    queryClient.invalidateQueries({ queryKey: ["asset-balances"] });
-    queryClient.invalidateQueries({ queryKey: ["asset-anchors"] });
-    queryClient.invalidateQueries({ queryKey: ["net-worth-series"] });
-    queryClient.invalidateQueries({ queryKey: ["asset-sparklines"] });
+    void queryClient.invalidateQueries({ queryKey: ["assets"] });
+    void queryClient.invalidateQueries({ queryKey: ["asset-balances"] });
+    void queryClient.invalidateQueries({ queryKey: ["asset-anchors"] });
+    void queryClient.invalidateQueries({ queryKey: ["net-worth-series"] });
+    void queryClient.invalidateQueries({ queryKey: ["asset-sparklines"] });
   }
 
   async function handleDeleteClick(asset: AssetWithOwners) {

@@ -199,7 +199,9 @@ export function RechnerPage() {
     };
     try {
       localStorage.setItem(RECHNER_STATE_KEY, JSON.stringify(currentState));
-    } catch {}
+    } catch {
+      // z. B. Speicher voll oder localStorage deaktiviert - Persistenz ist rein komfortabel
+    }
   }, [
     activeTab,
     fireMode,

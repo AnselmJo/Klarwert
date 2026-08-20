@@ -81,19 +81,7 @@ export function extractMerchantFromPaymentProvider(tx: {
       }
     }
 
-    // Fallback: Zweck durchsuchen
-    if (purpose) {
-      // Muster: "Ihr Einkauf bei <Merchant>", "Shop: <Merchant>", "Einkauf <Merchant>", "Bestellung bei <Merchant>"
-      const einkaufMatch = purpose.match(/(?:einkauf bei|bestellung bei|shop:|verkaeufer:|händler:)\s*([^,.\n]+)/i);
-      if (einkaufMatch && einkaufMatch[1].trim().length > 1) {
-        return { merchantName: einkaufMatch[1].trim(), extractedFrom: "purpose" };
-      }
-      // Erstes Wort/Satz im Zweck vor Referenzcode
-      const firstToken = purpose.split(/[,;\n]/)[0].replace(/^(paypal|ihr einkauf|rechnung)\s*/i, "").trim();
-      if (firstToken.length > 2 && !/^\d+$/.test(firstToken) && !PAYMENT_PROVIDER_BLOCKLIST.has(firstToken.toLowerCase())) {
-        return { merchantName: firstToken, extractedFrom: "purpose" };
-      }
-    }
+
   }
 
   // 2. Klarna im Counterparty-Feld (z.B. "Klarna / Zalando", "Klarna AB - Spotify")
@@ -105,12 +93,7 @@ export function extractMerchantFromPaymentProvider(tx: {
         return { merchantName: extracted, extractedFrom: "counterparty" };
       }
     }
-    if (purpose) {
-      const shopMatch = purpose.match(/(?:shop|händler|verkäufer|bei)\s*[:\s]\s*([^,.\n]+)/i);
-      if (shopMatch && shopMatch[1].trim().length > 1) {
-        return { merchantName: shopMatch[1].trim(), extractedFrom: "purpose" };
-      }
-    }
+
   }
 
   // 3. Stripe im Counterparty-Feld

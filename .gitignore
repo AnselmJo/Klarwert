@@ -25,3 +25,5 @@ dist-ssr
 
 # Lokale Planungs-/Konzept-Dokumente – nie pushen/pullen, nur für lokale Entwicklung.
 context/
+Transaktionen_c24.csv
+dkb_transaktionen.csv

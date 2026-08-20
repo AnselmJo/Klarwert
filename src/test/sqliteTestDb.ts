@@ -48,5 +48,5 @@ export function createSqliteTestDatabase(): Database {
     path: ":memory:",
   };
 
-  return fake as unknown as Database;
+  return fake;
 }

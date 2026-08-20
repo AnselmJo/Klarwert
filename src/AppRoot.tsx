@@ -52,7 +52,7 @@ export function AppRoot() {
   };
 
   useEffect(() => {
-    initApp();
+    void initApp();
   }, [load]);
 
   const handleRepair = async () => {
@@ -116,7 +116,7 @@ export function AppRoot() {
             <Button
               variant="outline"
               disabled={isProcessing}
-              onClick={handleRepair}
+              onClick={() => void handleRepair()}
             >
               {isProcessing ? "Repariere…" : "Erneut versuchen & Reparieren"}
             </Button>
@@ -139,7 +139,7 @@ export function AppRoot() {
           confirmLabel="Ja, alle Daten löschen"
           cancelLabel="Abbrechen"
           variant="destructive"
-          onConfirm={handleReset}
+          onConfirm={() => void handleReset()}
         />
       </div>
     );

@@ -57,7 +57,7 @@ export function AufraeumModus({ open, dateFrom, dateTo, assetId, personId, onOpe
     setIndex(0);
     setCategorizedCount(0);
     setRulesCreatedCount(0);
-    listTransactions({
+    void listTransactions({
       assetId,
       personId,
       dateFrom,
@@ -97,7 +97,7 @@ export function AufraeumModus({ open, dateFrom, dateTo, assetId, personId, onOpe
   useEffect(() => {
     const tx = phase === "stapel" ? currentGroup?.[0] : currentSingle;
     if (tx) {
-      suggestCategory({
+      void suggestCategory({
         asset_id: tx.asset_id,
         counterparty: tx.counterparty,
         purpose: tx.purpose,
@@ -111,7 +111,7 @@ export function AufraeumModus({ open, dateFrom, dateTo, assetId, personId, onOpe
     }
   }, [phase, index, currentGroup, currentSingle]);
 
-  async function advance() {
+  function advance() {
     if (index + 1 >= currentTotalCount) {
       if (phase === "stapel") {
         if (singles.length > 0) {
@@ -155,7 +155,7 @@ export function AufraeumModus({ open, dateFrom, dateTo, assetId, personId, onOpe
         if (categoryId) {
           setRecentCategoryIds((prev) => [categoryId, ...prev.filter((id) => id !== categoryId)].slice(0, 6));
         }
-        await advance();
+        advance();
       } else if (phase === "einzeln" && currentSingle) {
         await updateTransaction(currentSingle.id, {
           category_id: categoryId,
@@ -168,7 +168,7 @@ export function AufraeumModus({ open, dateFrom, dateTo, assetId, personId, onOpe
         }
 
         // No rule suggestion here since occurrenceCount === 1 for singles
-        await advance();
+        advance();
       }
     } catch (e) {
       showErrorToast(`Kategorisierung fehlgeschlagen: ${String(e)}`);

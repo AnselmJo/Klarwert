@@ -24,14 +24,14 @@ export function SparzweckSection() {
       const entries = await Promise.all(
         (sparzwecke ?? []).map(async (s) => [s.id, await getCumulativeSaving(s.id)] as const),
       );
-      return Object.fromEntries(entries) as Record<number, number>;
+      return Object.fromEntries(entries);
     },
     enabled: !!sparzwecke,
   });
 
   function invalidate() {
-    queryClient.invalidateQueries({ queryKey: ["sparzwecke"] });
-    queryClient.invalidateQueries({ queryKey: ["sparzwecke-totals-page"] });
+    void queryClient.invalidateQueries({ queryKey: ["sparzwecke"] });
+    void queryClient.invalidateQueries({ queryKey: ["sparzwecke-totals-page"] });
   }
 
   async function handleDelete() {

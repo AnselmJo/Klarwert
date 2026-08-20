@@ -120,9 +120,9 @@ export function BudgetsPage() {
   });
 
   function invalidate() {
-    queryClient.invalidateQueries({ queryKey: ["budgets"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard-kpis"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard-category-expenses"] });
+    void queryClient.invalidateQueries({ queryKey: ["budgets"] });
+    void queryClient.invalidateQueries({ queryKey: ["dashboard-kpis"] });
+    void queryClient.invalidateQueries({ queryKey: ["dashboard-category-expenses"] });
   }
 
   const unbudgeted = useMemo(() => {

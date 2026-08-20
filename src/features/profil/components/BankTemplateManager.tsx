@@ -22,7 +22,7 @@ export function BankTemplateManager() {
   const [deleteTarget, setDeleteTarget] = useState<ImportProfile | null>(null);
 
   function invalidate() {
-    queryClient.invalidateQueries({ queryKey: ["import-profiles"] });
+    void queryClient.invalidateQueries({ queryKey: ["import-profiles"] });
   }
 
   function openNew() {
@@ -104,7 +104,7 @@ export function BankTemplateManager() {
         title="Vorlage löschen?"
         description={`"${deleteTarget?.name}" wird nicht mehr zur automatischen Erkennung beim Import verwendet.`}
         confirmLabel="Löschen"
-        onConfirm={handleDelete}
+        onConfirm={() => void handleDelete()}
       />
     </div>
   );

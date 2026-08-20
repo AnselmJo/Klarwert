@@ -52,8 +52,8 @@ export function CreateContractFromTransactionsModal({
       const contractId = await createManualContract(name.trim(), interval, categoryId, selectedIds);
       await generateRuleForContract(contractId);
       toast.success("Vertrag erstellt und Transaktionen verknüpft.");
-      queryClient.invalidateQueries({ queryKey: ["contracts"] });
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      void queryClient.invalidateQueries({ queryKey: ["contracts"] });
+      void queryClient.invalidateQueries({ queryKey: ["transactions"] });
       onCompleted();
       onOpenChange(false);
       setName("");

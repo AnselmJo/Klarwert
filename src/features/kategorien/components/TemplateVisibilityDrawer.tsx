@@ -18,7 +18,7 @@ export function TemplateVisibilityDrawer({ open, onOpenChange }: TemplateVisibil
 
   async function toggle(id: number, hidden: boolean) {
     await setCategoryHidden(id, hidden);
-    queryClient.invalidateQueries({ queryKey: ["categories"] });
+    void queryClient.invalidateQueries({ queryKey: ["categories"] });
   }
 
   return (

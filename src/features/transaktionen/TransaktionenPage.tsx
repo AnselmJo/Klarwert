@@ -214,10 +214,10 @@ export function TransaktionenPage() {
   });
 
   function invalidate() {
-    queryClient.invalidateQueries({ queryKey: ["transactions"] });
-    queryClient.invalidateQueries({ queryKey: ["transactions-count"] });
-    queryClient.invalidateQueries({ queryKey: ["uncategorized-count"] });
-    queryClient.invalidateQueries({ queryKey: ["filtered-balance"] });
+    void queryClient.invalidateQueries({ queryKey: ["transactions"] });
+    void queryClient.invalidateQueries({ queryKey: ["transactions-count"] });
+    void queryClient.invalidateQueries({ queryKey: ["uncategorized-count"] });
+    void queryClient.invalidateQueries({ queryKey: ["filtered-balance"] });
   }
 
   function toggleSort(column: SortBy) {
@@ -616,22 +616,24 @@ export function TransaktionenPage() {
                   <button
                     type="button"
                     className="mt-1 text-petrol underline"
-                    onClick={async () => {
-                      const payload = JSON.parse(entry.payload_json);
-                      if (entry.action_type === "bulk_field_update") {
-                        await undoBulkFieldUpdate(payload);
-                        invalidate();
-                      } else if (entry.action_type === "bulk_join_add") {
-                        await undoBulkJoinAdd(payload);
-                        invalidate();
-                      } else if (entry.action_type === "rule_reorder") {
-                        await reorderRules(payload.previousOrder);
-                      } else if (entry.action_type === "soft_delete") {
-                        await undoSoftDelete(payload);
-                        queryClient.invalidateQueries({ queryKey: [payload.table] });
-                      }
-                      queryClient.invalidateQueries({ queryKey: ["history-log"] });
-                      toast.success("Rückgängig gemacht");
+                    onClick={() => {
+                      void (async () => {
+                        const payload = JSON.parse(entry.payload_json);
+                        if (entry.action_type === "bulk_field_update") {
+                          await undoBulkFieldUpdate(payload);
+                          invalidate();
+                        } else if (entry.action_type === "bulk_join_add") {
+                          await undoBulkJoinAdd(payload);
+                          invalidate();
+                        } else if (entry.action_type === "rule_reorder") {
+                          await reorderRules(payload.previousOrder);
+                        } else if (entry.action_type === "soft_delete") {
+                          await undoSoftDelete(payload);
+                          void queryClient.invalidateQueries({ queryKey: [payload.table] });
+                        }
+                        void queryClient.invalidateQueries({ queryKey: ["history-log"] });
+                        toast.success("Rückgängig gemacht");
+                      })();
                     }}
                   >
                     Rückgängig

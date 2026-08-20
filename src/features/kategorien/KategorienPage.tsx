@@ -61,7 +61,7 @@ export function KategorienPage() {
   }
 
   function invalidateCategories() {
-    queryClient.invalidateQueries({ queryKey: ["categories"] });
+    void queryClient.invalidateQueries({ queryKey: ["categories"] });
   }
 
   const topLevel = useMemo(() => {

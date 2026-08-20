@@ -193,7 +193,7 @@ export function ImportWizard({ open, assetId, onOpenChange, onCompleted, forceMa
 
   useEffect(() => {
     if (!open) return;
-    getAnchor(selectedAssetId).then((a) => setIsFirstImport(!a));
+    void getAnchor(selectedAssetId).then((a) => setIsFirstImport(!a));
   }, [open, selectedAssetId]);
 
   useEffect(() => {
@@ -207,7 +207,7 @@ export function ImportWizard({ open, assetId, onOpenChange, onCompleted, forceMa
     const map: Partial<Record<ColumnRole, number>> = {};
     for (const [colStr, role] of Object.entries(roleByColumn)) {
       if (role === "ignore" || role === "keep") continue;
-      map[role as ColumnRole] = Number(colStr);
+      map[role] = Number(colStr);
     }
     return map;
   }, [roleByColumn]);
@@ -249,7 +249,7 @@ export function ImportWizard({ open, assetId, onOpenChange, onCompleted, forceMa
         byColumn[i] = defaultRole;
       }
       for (const [role, headerName] of Object.entries(map)) {
-        const idx = parsed.headers.indexOf(headerName as string);
+        const idx = parsed.headers.indexOf(headerName);
         if (idx >= 0) byColumn[idx] = role as ColumnRole;
       }
       setRoleByColumn(byColumn);
@@ -265,7 +265,7 @@ export function ImportWizard({ open, assetId, onOpenChange, onCompleted, forceMa
       byColumn[i] = "keep";
     }
     for (const [role, idx] of Object.entries(guessed)) {
-      byColumn[idx as number] = role as ColumnRole;
+      byColumn[idx] = role as ColumnRole;
     }
     setRoleByColumn(byColumn);
     setMatchedProfileId(null);
@@ -299,7 +299,7 @@ export function ImportWizard({ open, assetId, onOpenChange, onCompleted, forceMa
     }
   }
 
-  async function handleContinueFromStep1() {
+  function handleContinueFromStep1() {
     if (!rawGrid) return;
     if (headerRowIndex === null) {
       setStep("headerConfirm");
@@ -336,7 +336,7 @@ export function ImportWizard({ open, assetId, onOpenChange, onCompleted, forceMa
     const columnMap: ColumnMap = {};
     for (const [colStr, role] of Object.entries(roleByColumn)) {
       if (role === "ignore" || role === "keep") continue;
-      columnMap[role as ColumnRole] = parsedFile.headers[Number(colStr)];
+      columnMap[role] = parsedFile.headers[Number(colStr)];
     }
     const asset = accountAssets.find((a) => a.id === selectedAssetId);
     let profileId = matchedProfileId;
@@ -430,7 +430,7 @@ export function ImportWizard({ open, assetId, onOpenChange, onCompleted, forceMa
       if (roleToIndex.bank_account_label !== undefined) {
         await updateImportProfile(matchedProfileId, { account_column_index: roleToIndex.bank_account_label });
       }
-      queryClient.invalidateQueries({ queryKey: ["assets"] });
+      void queryClient.invalidateQueries({ queryKey: ["assets"] });
       setStep("preview");
     } finally {
       setSavingAccountMapping(false);

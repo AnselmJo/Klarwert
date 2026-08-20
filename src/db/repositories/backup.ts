@@ -61,7 +61,7 @@ export async function importBackupJson(jsonContent: string): Promise<void> {
   try {
     data = JSON.parse(jsonContent);
   } catch (e) {
-    throw new Error(`Ungültiges JSON-Format: ${String(e)}`);
+    throw new Error(`Ungültiges JSON-Format: ${String(e)}`, { cause: e });
   }
 
   if (!data || typeof data !== "object" || !data.tables) {

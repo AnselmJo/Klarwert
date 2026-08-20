@@ -50,8 +50,8 @@ export function VertraegePage() {
   }, [drawerContract, contracts]);
 
   function invalidate() {
-    queryClient.invalidateQueries({ queryKey: ["contracts"] });
-    queryClient.invalidateQueries({ queryKey: ["recurring-payments"] });
+    void queryClient.invalidateQueries({ queryKey: ["contracts"] });
+    void queryClient.invalidateQueries({ queryKey: ["recurring-payments"] });
   }
 
   const filteredContracts = useMemo(() => {

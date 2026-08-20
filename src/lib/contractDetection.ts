@@ -58,6 +58,18 @@ function detectIntervalType(avgDays: number): "monthly" | "quarterly" | "yearly"
 export async function detectRecurringPatterns(assetId: number, dbOrNull?: Database): Promise<void> {
   const db = dbOrNull ?? (await getDb());
 
+  // Determine reference time for this specific asset
+  const maxDateResult = await db.select<{ max_date: string | null }[]>(
+    "select max(booking_date) as max_date from transactions where asset_id = $1 and is_deleted = 0",
+    [assetId]
+  );
+  const maxBookingDate = maxDateResult[0]?.max_date;
+  if (!maxBookingDate) {
+    return; // No transactions found
+  }
+  const referenceTime = new Date(maxBookingDate).getTime();
+
+
   // Preisänderung + Beendigung bestehender Verträge
   const activeContracts = await db.select<
     { id: number; name: string; current_amount_cents: number; interval: string; status: string }[]
@@ -86,9 +98,9 @@ export async function detectRecurringPatterns(assetId: number, dbOrNull?: Databa
       maxDaysWithoutBooking = 365 * 1.25;
     }
     
-    const daysSinceLast = (Date.now() - new Date(latest.booking_date).getTime()) / 86_400_000;
-    if (daysSinceLast > maxDaysWithoutBooking && contract.status !== "ended") {
-      await db.execute("update contracts set status = 'ended' where id = $1", [contract.id]);
+    const daysSinceLast = (referenceTime - new Date(latest.booking_date).getTime()) / 86_400_000;
+    if (daysSinceLast > maxDaysWithoutBooking && contract.status !== "ended" && contract.status !== "suggested_ended") {
+      await db.execute("update contracts set status = 'suggested_ended' where id = $1", [contract.id]);
     }
   }
 

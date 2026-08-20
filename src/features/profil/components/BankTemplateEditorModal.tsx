@@ -320,7 +320,7 @@ export function BankTemplateEditorModal({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Abbrechen
           </Button>
-          <Button onClick={handleSave} disabled={saving}>
+          <Button onClick={() => void handleSave()} disabled={saving}>
             {isBuiltin ? "Als Kopie speichern" : "Speichern"}
           </Button>
         </DialogFooter>

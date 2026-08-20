@@ -144,7 +144,7 @@ export function RuleEditorModal({ open, rule, defaultCategoryId, defaultConditio
       return;
     }
     const timeout = setTimeout(() => {
-      previewRuleMatches(groupInputs).then((res) => {
+      void previewRuleMatches(groupInputs).then((res) => {
         setMatchCount(res.count);
         setMatchSample(res.sample);
       });

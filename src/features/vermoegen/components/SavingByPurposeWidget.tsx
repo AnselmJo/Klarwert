@@ -13,7 +13,7 @@ export function SavingByPurposeWidget() {
       const entries = await Promise.all(
         (sparzwecke ?? []).map(async (s) => [s.id, await getCumulativeSaving(s.id)] as const),
       );
-      return Object.fromEntries(entries) as Record<number, number>;
+      return Object.fromEntries(entries);
     },
     enabled: !!sparzwecke,
   });

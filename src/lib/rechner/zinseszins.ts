@@ -60,7 +60,7 @@ export function calculateZinseszins(input: ZinseszinsInput): ZinseszinsResult {
   ];
 
   for (let y = 1; y <= input.years; y++) {
-    let yearStartCap = currentCap;
+    const yearStartCap = currentCap;
 
     for (let m = 0; m < 12; m++) {
       currentCap = currentCap * (1 + iMonthlyNet) + currentSavingsRate;

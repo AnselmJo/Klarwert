@@ -78,7 +78,7 @@ function PersonRow({ person: p, onUpdate, onRemove }: PersonRowProps) {
   });
 
   function invalidateAliases() {
-    queryClient.invalidateQueries({ queryKey: ["person-aliases", p.id] });
+    void queryClient.invalidateQueries({ queryKey: ["person-aliases", p.id] });
   }
 
   async function handleAddAlias() {
@@ -206,9 +206,11 @@ function PersonRow({ person: p, onUpdate, onRemove }: PersonRowProps) {
               <button
                 type="button"
                 aria-label={`Alias ${a.alias} entfernen`}
-                onClick={async () => {
-                  await removePersonAlias(a.id);
-                  invalidateAliases();
+                onClick={() => {
+                  void (async () => {
+                    await removePersonAlias(a.id);
+                    invalidateAliases();
+                  })();
                 }}
               >
                 <X className="size-3" />
@@ -275,7 +277,7 @@ export function ProfilPage() {
     }
     setOwnerPending((prev) => ({ ...prev, [assetId]: current }));
     await updateAsset(assetId, { owner_ids: [...current] });
-    queryClient.invalidateQueries({ queryKey: ["assets"] });
+    void queryClient.invalidateQueries({ queryKey: ["assets"] });
   }
 
   async function handleAddPerson() {
@@ -289,8 +291,8 @@ export function ProfilPage() {
       await addPersonAlias(personId, newPersonAlias.trim());
       setNewPersonName("");
       setNewPersonAlias("");
-      queryClient.invalidateQueries({ queryKey: ["persons"] });
-      queryClient.invalidateQueries({ queryKey: ["person-aliases", personId] });
+      void queryClient.invalidateQueries({ queryKey: ["persons"] });
+      void queryClient.invalidateQueries({ queryKey: ["person-aliases", personId] });
       toast.success("Person hinzugefügt");
     } catch (e) {
       showErrorToast(`Fehler beim Hinzufügen: ${String(e)}`);
@@ -308,7 +310,7 @@ export function ProfilPage() {
     },
   ) {
     await updatePerson(id, fields);
-    queryClient.invalidateQueries({ queryKey: ["persons"] });
+    void queryClient.invalidateQueries({ queryKey: ["persons"] });
   }
 
   async function handleRemovePerson(id: number) {
@@ -317,7 +319,7 @@ export function ProfilPage() {
       return;
     }
     await deletePerson(id);
-    queryClient.invalidateQueries({ queryKey: ["persons"] });
+    void queryClient.invalidateQueries({ queryKey: ["persons"] });
     toast.success("Person entfernt");
   }
 
@@ -337,7 +339,7 @@ export function ProfilPage() {
     }
   }
 
-  async function handleImportBackupFile(event: React.ChangeEvent<HTMLInputElement>) {
+  function handleImportBackupFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
@@ -345,7 +347,7 @@ export function ProfilPage() {
       try {
         const text = e.target?.result as string;
         await importBackupJson(text);
-        queryClient.invalidateQueries();
+        void queryClient.invalidateQueries();
         toast.success("Backup erfolgreich wiederhergestellt");
       } catch (err) {
         showErrorToast(`Import fehlgeschlagen: ${String(err)}`);
@@ -358,7 +360,7 @@ export function ProfilPage() {
     if (deleteInputText.trim().toLowerCase() !== "löschen") return;
     try {
       await deleteAllData();
-      queryClient.invalidateQueries();
+      void queryClient.invalidateQueries();
       toast.success("Alle Daten wurden gelöscht.");
       window.location.reload();
     } catch (e) {
@@ -406,7 +408,7 @@ export function ProfilPage() {
               />
               <p className="text-xs text-slate">Wird für die Transfer- und Konto-Erkennung benötigt.</p>
             </div>
-            <Button onClick={handleAddPerson} disabled={!newPersonName.trim() || !newPersonAlias.trim()}>
+            <Button onClick={() => void handleAddPerson()} disabled={!newPersonName.trim() || !newPersonAlias.trim()}>
               <Plus className="size-4" /> Person
             </Button>
           </div>
@@ -463,7 +465,7 @@ export function ProfilPage() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="currency">Währung</Label>
-            <Select value={currency} onValueChange={setCurrency}>
+            <Select value={currency} onValueChange={(v) => void setCurrency(v)}>
               <SelectTrigger id="currency"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="EUR">Euro (€)</SelectItem>
@@ -474,7 +476,7 @@ export function ProfilPage() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="date-format">Datumsformat</Label>
-            <Select value={dateDisplayFormat} onValueChange={(val: any) => setDateDisplayFormat(val)}>
+            <Select value={dateDisplayFormat} onValueChange={(val: any) => void setDateDisplayFormat(val)}>
               <SelectTrigger id="date-format"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="dd.MM.yyyy">dd.MM.yyyy (31.12.2023)</SelectItem>
@@ -488,7 +490,7 @@ export function ProfilPage() {
               id="import-reminder"
               type="number"
               value={importReminderDays}
-              onChange={(e) => setImportReminderDays(parseInt(e.target.value, 10) || 0)}
+              onChange={(e) => void setImportReminderDays(parseInt(e.target.value, 10) || 0)}
             />
           </div>
         </div>
@@ -498,7 +500,7 @@ export function ProfilPage() {
       <div className="space-y-6 rounded-card border border-border bg-card p-6">
         <h2 className="font-heading text-lg text-charcoal">Daten & Backup</h2>
         <div className="flex flex-wrap gap-3">
-          <Button variant="outline" onClick={handleExportBackup}>
+          <Button variant="outline" onClick={() => void handleExportBackup()}>
             <Download className="size-4" /> Backup exportieren
           </Button>
           <label className="cursor-pointer">
@@ -552,7 +554,7 @@ export function ProfilPage() {
         title="Alle Daten unwiderruflich löschen?"
         description="Gib 'löschen' ein, um das Zurücksetzen der App zu bestätigen."
         confirmLabel="Endgültig löschen"
-        onConfirm={handleWipeData}
+        onConfirm={() => void handleWipeData()}
       >
         <Input
           placeholder="löschen"

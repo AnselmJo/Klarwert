@@ -22,14 +22,14 @@ export function TagSection() {
     queryKey: ["tag-usage-counts", tags?.map((t) => t.id)],
     queryFn: async () => {
       const entries = await Promise.all((tags ?? []).map(async (t) => [t.id, await countTagUsage(t.id)] as const));
-      return Object.fromEntries(entries) as Record<number, number>;
+      return Object.fromEntries(entries);
     },
     enabled: !!tags,
   });
 
   function invalidate() {
-    queryClient.invalidateQueries({ queryKey: ["tags"] });
-    queryClient.invalidateQueries({ queryKey: ["tag-usage-counts"] });
+    void queryClient.invalidateQueries({ queryKey: ["tags"] });
+    void queryClient.invalidateQueries({ queryKey: ["tag-usage-counts"] });
   }
 
   async function handleDelete() {

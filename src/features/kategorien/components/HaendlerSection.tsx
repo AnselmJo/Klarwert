@@ -43,7 +43,7 @@ export function HaendlerSection() {
     for (const a of aliases ?? []) {
       const list = map.get(a.merchant_id) ?? [];
       list.push(a);
-      map.set(a.merchant_id, list as any);
+      map.set(a.merchant_id, list);
     }
     return map;
   }, [aliases]);
@@ -67,8 +67,8 @@ export function HaendlerSection() {
   });
 
   function invalidate() {
-    queryClient.invalidateQueries({ queryKey: ["merchants"] });
-    queryClient.invalidateQueries({ queryKey: ["merchant-aliases"] });
+    void queryClient.invalidateQueries({ queryKey: ["merchants"] });
+    void queryClient.invalidateQueries({ queryKey: ["merchant-aliases"] });
   }
 
   async function handleDelete() {

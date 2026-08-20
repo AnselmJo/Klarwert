@@ -79,7 +79,9 @@ async function findMerchantMatch(tx: PipelineTx, db: Database): Promise<Merchant
     try {
       const extra = JSON.parse((tx as any).extra_fields_json);
       if (extra?.recipient_iban) recipientIban = String(extra.recipient_iban).trim().toLowerCase();
-    } catch {}
+    } catch {
+      // ungueltiges JSON, recipientIban bleibt null
+    }
   }
 
   const providerExtraction = extractMerchantFromPaymentProvider({
@@ -196,7 +198,9 @@ async function findMerchantMatch(tx: PipelineTx, db: Database): Promise<Merchant
           alternatives: [],
         };
       }
-    } catch {}
+    } catch {
+      // ungueltiges Regex-Muster, Alias ueberspringen
+    }
   }
 
   return null;

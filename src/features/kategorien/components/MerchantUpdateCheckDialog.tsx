@@ -56,7 +56,7 @@ export function MerchantUpdateCheckDialog({
     setRelease(null);
     setDiff([]);
     setLoading(true);
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch(COMMUNITY_DATA_URL);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -100,7 +100,7 @@ export function MerchantUpdateCheckDialog({
     setApplying(true);
     try {
       await applyMerchantDataRelease(release);
-      queryClient.invalidateQueries({ queryKey: ["merchants"] });
+      void queryClient.invalidateQueries({ queryKey: ["merchants"] });
       toast.success(`Händler-Datenbank aktualisiert (Stand ${release.source_version})`);
       onApplied();
       onOpenChange(false);

@@ -182,7 +182,7 @@ export function SteuerPage() {
       const entries = await Promise.all(
         (themen ?? []).map(async (thema) => [thema.id, await getSteuerTransactions(year, thema)] as const),
       );
-      return Object.fromEntries(entries) as Record<number, SteuerTransaction[]>;
+      return Object.fromEntries(entries);
     },
     enabled: !!themen,
   });
@@ -210,9 +210,9 @@ export function SteuerPage() {
   }, [searchResults, showAllHits]);
 
   function invalidate() {
-    queryClient.invalidateQueries({ queryKey: ["steuer-themen"] });
-    queryClient.invalidateQueries({ queryKey: ["steuer-topic-transactions"] });
-    queryClient.invalidateQueries({ queryKey: ["steuer-search"] });
+    void queryClient.invalidateQueries({ queryKey: ["steuer-themen"] });
+    void queryClient.invalidateQueries({ queryKey: ["steuer-topic-transactions"] });
+    void queryClient.invalidateQueries({ queryKey: ["steuer-search"] });
   }
 
   function toggleExpanded(id: number) {

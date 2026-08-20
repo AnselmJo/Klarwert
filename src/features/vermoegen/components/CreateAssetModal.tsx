@@ -330,7 +330,7 @@ export function CreateAssetModal({ open, onOpenChange, onCreated, initial }: Cre
             Abbrechen
           </Button>
           <Button
-            onClick={handleSubmit}
+            onClick={() => void handleSubmit()}
             disabled={submitting || !name.trim() || (requiresOwnerChoice && ownerIds.length === 0)}
           >
             {kind === "account" ? "Weiter zum Import" : "Anlegen"}

@@ -161,7 +161,7 @@ export function TransactionDrawer({ transaction, onOpenChange, onSaved }: Transa
       setIsTransfer(!!transaction.is_transfer);
       setExcludeFromStats(!!transaction.exclude_from_stats);
       // Load collection memberships
-      getTransactionCollectionIds(transaction.id).then(setCollectionIds);
+      void getTransactionCollectionIds(transaction.id).then(setCollectionIds);
     }
   }, [transaction]);
 
@@ -232,7 +232,7 @@ export function TransactionDrawer({ transaction, onOpenChange, onSaved }: Transa
     const id = await createTag(newTagName.trim(), color);
     setTagIds((prev) => [...prev, id]);
     setNewTagName("");
-    queryClient.invalidateQueries({ queryKey: ["tags"] });
+    void queryClient.invalidateQueries({ queryKey: ["tags"] });
   }
 
   async function handleSave() {
@@ -277,7 +277,7 @@ export function TransactionDrawer({ transaction, onOpenChange, onSaved }: Transa
       if (wasAutomatic && categoryChanged) {
         setLearnDialogState({
           original: transaction,
-          newCategoryId: categoryId!,
+          newCategoryId: categoryId,
           newCategoryName: categoryLabel(categoryId),
         });
       } else {
@@ -556,14 +556,16 @@ export function TransactionDrawer({ transaction, onOpenChange, onSaved }: Transa
                   <button
                     key={col.id}
                     type="button"
-                    onClick={async () => {
-                      if (isIn) {
-                        await removeTransactionFromCollection(col.id, transaction.id);
-                        setCollectionIds((prev) => prev.filter((id) => id !== col.id));
-                      } else {
-                        await addTransactionsToCollection(col.id, [transaction.id]);
-                        setCollectionIds((prev) => [...prev, col.id]);
-                      }
+                    onClick={() => {
+                      void (async () => {
+                        if (isIn) {
+                          await removeTransactionFromCollection(col.id, transaction.id);
+                          setCollectionIds((prev) => prev.filter((id) => id !== col.id));
+                        } else {
+                          await addTransactionsToCollection(col.id, [transaction.id]);
+                          setCollectionIds((prev) => [...prev, col.id]);
+                        }
+                      })();
                     }}
                     className={`rounded-pill border px-2.5 py-1 text-xs transition-colors ${
                       isIn

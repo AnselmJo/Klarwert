@@ -103,7 +103,7 @@ export function ContractDrawer({ contract, onOpenChange, onChanged }: ContractDr
       toast.success("Vertrag aktualisiert");
     }
     
-    queryClient.invalidateQueries({ queryKey: ["contracts"] });
+    void queryClient.invalidateQueries({ queryKey: ["contracts"] });
     onChanged();
     onOpenChange(false);
   }
@@ -118,7 +118,7 @@ export function ContractDrawer({ contract, onOpenChange, onChanged }: ContractDr
         payload: { contractId },
       });
       toast.success("Vertrag gelöscht");
-      queryClient.invalidateQueries({ queryKey: ["contracts"] });
+      void queryClient.invalidateQueries({ queryKey: ["contracts"] });
       onChanged();
       onOpenChange(false);
     }
@@ -218,7 +218,7 @@ export function ContractDrawer({ contract, onOpenChange, onChanged }: ContractDr
       <TransactionDrawer
         transaction={selectedTx}
         onOpenChange={(o) => !o && setSelectedTx(null)}
-        onSaved={() => queryClient.invalidateQueries({ queryKey: ["contract-transactions"] })}
+        onSaved={() => void queryClient.invalidateQueries({ queryKey: ["contract-transactions"] })}
       />
     </Sheet>
   );

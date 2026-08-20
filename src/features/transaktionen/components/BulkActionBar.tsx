@@ -42,11 +42,13 @@ export function BulkActionBar({ selectedIds, onClearSelection, onChanged }: Bulk
     toast(description, {
       action: {
         label: "Rückgängig",
-        onClick: async () => {
-          const entry = await getHistoryEntry(historyId);
-          if (!entry) return;
-          await undoBulkFieldUpdate(JSON.parse(entry.payload_json) as BulkFieldUpdatePayload);
-          onChanged();
+        onClick: () => {
+          void (async () => {
+            const entry = await getHistoryEntry(historyId);
+            if (!entry) return;
+            await undoBulkFieldUpdate(JSON.parse(entry.payload_json) as BulkFieldUpdatePayload);
+            onChanged();
+          })();
         },
       },
     });
@@ -70,11 +72,13 @@ export function BulkActionBar({ selectedIds, onClearSelection, onChanged }: Bulk
     toast(description, {
       action: {
         label: "Rückgängig",
-        onClick: async () => {
-          const entry = await getHistoryEntry(historyId);
-          if (!entry) return;
-          await undoBulkJoinAdd(JSON.parse(entry.payload_json) as BulkJoinAddPayload);
-          onChanged();
+        onClick: () => {
+          void (async () => {
+            const entry = await getHistoryEntry(historyId);
+            if (!entry) return;
+            await undoBulkJoinAdd(JSON.parse(entry.payload_json) as BulkJoinAddPayload);
+            onChanged();
+          })();
         },
       },
     });

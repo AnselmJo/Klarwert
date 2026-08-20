@@ -102,7 +102,7 @@ export function UpdateValueModal({ asset, onOpenChange, onSaved }: UpdateValueMo
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Abbrechen
           </Button>
-          <Button onClick={handleSubmit} disabled={submitting || !value.trim()}>
+          <Button onClick={() => void handleSubmit()} disabled={submitting || !value.trim()}>
             Speichern
           </Button>
         </DialogFooter>

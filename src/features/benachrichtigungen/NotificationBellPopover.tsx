@@ -52,9 +52,9 @@ export function NotificationBellPopover() {
 
   // Trigger system notification check on mount
   useEffect(() => {
-    checkSystemNotifications().then(() => {
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications-unread"] });
+    void checkSystemNotifications().then(() => {
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications-unread"] });
     });
   }, [queryClient]);
 
@@ -71,8 +71,8 @@ export function NotificationBellPopover() {
   async function handleNotificationClick(item: NotificationItem) {
     if (!item.is_read) {
       await markNotificationRead(item.id);
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications-unread"] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications-unread"] });
     }
     if (item.type === "own_account_suggestion" && item.ref_table?.startsWith("own_account_iban:")) {
       const iban = item.ref_table.slice("own_account_iban:".length);
@@ -84,15 +84,15 @@ export function NotificationBellPopover() {
 
   async function handleMarkAllRead() {
     await markAllNotificationsRead();
-    queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    queryClient.invalidateQueries({ queryKey: ["notifications-unread"] });
+    void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    void queryClient.invalidateQueries({ queryKey: ["notifications-unread"] });
   }
 
   async function handleArchive(e: React.MouseEvent, id: number) {
     e.stopPropagation();
     await archiveNotification(id);
-    queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    queryClient.invalidateQueries({ queryKey: ["notifications-unread"] });
+    void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    void queryClient.invalidateQueries({ queryKey: ["notifications-unread"] });
   }
 
   const displayCount = unreadCount > 9 ? "9+" : String(unreadCount);

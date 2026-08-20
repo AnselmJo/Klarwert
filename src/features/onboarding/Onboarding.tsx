@@ -88,7 +88,7 @@ export function Onboarding() {
               <Button onClick={() => setStep(1)} disabled={submitting}>
                 Los geht's
               </Button>
-              <Button variant="ghost" onClick={handleSkip} disabled={submitting}>
+              <Button variant="ghost" onClick={() => void handleSkip()} disabled={submitting}>
                 Überspringen
               </Button>
               <Tooltip>
@@ -201,7 +201,7 @@ export function Onboarding() {
                 mindestens ein Konto oder einen Vermögenswert.
               </p>
             </div>
-            <Button className="w-full" onClick={handleCreateAccount} disabled={submitting}>
+            <Button className="w-full" onClick={() => void handleCreateAccount()} disabled={submitting}>
               Konto anlegen
             </Button>
           </div>

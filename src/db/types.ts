@@ -55,6 +55,7 @@ export interface MerchantAlias {
   id: number;
   merchant_id: number;
   match_type: MerchantAliasMatchType;
+  match_field: "counterparty" | "purpose" | "any";
   match_value: string;
   priority: number;
 }
@@ -222,7 +223,7 @@ export interface Collection {
 }
 
 export type ContractInterval = "monthly" | "quarterly" | "yearly" | "irregular";
-export type ContractStatus = "detected" | "confirmed" | "price_changed" | "paused" | "ended";
+export type ContractStatus = "detected" | "confirmed" | "price_changed" | "paused" | "ended" | "suggested_ended";
 
 export interface Contract {
   id: number;

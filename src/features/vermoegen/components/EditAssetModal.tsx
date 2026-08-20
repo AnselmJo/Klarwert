@@ -211,7 +211,7 @@ export function EditAssetModal({ asset, onOpenChange, onSaved }: EditAssetModalP
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Abbrechen
           </Button>
-          <Button onClick={handleSubmit} disabled={submitting || !name.trim()}>
+          <Button onClick={() => void handleSubmit()} disabled={submitting || !name.trim()}>
             Speichern
           </Button>
         </DialogFooter>

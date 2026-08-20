@@ -124,16 +124,18 @@ export async function listMerchantAliases(merchantId?: number): Promise<Merchant
 export async function addMerchantAlias(input: {
   merchant_id: number;
   match_type: MerchantAlias["match_type"];
+  match_field?: MerchantAlias["match_field"];
   match_value: string;
   priority?: number;
 }): Promise<number> {
   const db = await getDb();
   const res = await db.execute(
-    `insert into merchant_aliases (merchant_id, match_type, match_value, priority)
-     values ($1, $2, $3, $4)`,
+    `insert into merchant_aliases (merchant_id, match_type, match_field, match_value, priority)
+     values ($1, $2, $3, $4, $5)`,
     [
       input.merchant_id,
       input.match_type,
+      input.match_field ?? "counterparty",
       input.match_value.trim().toLowerCase(),
       input.priority ?? 100,
     ],
@@ -202,7 +204,7 @@ export interface MerchantDataReleaseMerchant {
   canonical_name: string;
   display_name: string;
   default_category_template_key: string | null;
-  aliases: { type: MerchantAlias["match_type"]; value: string }[];
+  aliases: { type: MerchantAlias["match_type"]; field?: MerchantAlias["match_field"]; value: string }[];
 }
 
 export interface MerchantDataRelease {
@@ -259,8 +261,8 @@ export async function applyMerchantDataRelease(release: MerchantDataRelease): Pr
 
     for (const [i, alias] of m.aliases.entries()) {
       await db.execute(
-        "insert into merchant_aliases (merchant_id, match_type, match_value, priority) values ($1, $2, $3, $4)",
-        [merchantId, alias.type, alias.value.trim().toLowerCase(), (i + 1) * 10],
+        "insert into merchant_aliases (merchant_id, match_type, match_field, match_value, priority) values ($1, $2, $3, $4, $5)",
+        [merchantId, alias.type, alias.field ?? "counterparty", alias.value.trim().toLowerCase(), (i + 1) * 10],
       );
     }
   }
@@ -274,7 +276,7 @@ export async function seedDefaultMerchants(): Promise<void> {
     canonical: string;
     display: string;
     categoryName: string | null;
-    aliases: { type: string; value: string; priority: number }[];
+    aliases: { type: string; field?: "counterparty" | "purpose" | "any"; value: string; priority: number }[];
   }[] = [
     {
       canonical: "rewe",
@@ -350,6 +352,7 @@ export async function seedDefaultMerchants(): Promise<void> {
       aliases: [
         { type: "name_exact", value: "netflix", priority: 10 },
         { type: "name_fuzzy", value: "netflix international", priority: 20 },
+        { type: "regex", field: "purpose", value: "(?:einkauf bei|bestellung bei|shop:|verkaeufer:|händler:)\\s*netflix", priority: 30 },
       ],
     },
     {
@@ -359,6 +362,7 @@ export async function seedDefaultMerchants(): Promise<void> {
       aliases: [
         { type: "name_exact", value: "spotify", priority: 10 },
         { type: "name_fuzzy", value: "spotify ab", priority: 20 },
+        { type: "regex", field: "purpose", value: "(?:einkauf bei|bestellung bei|shop:|verkaeufer:|händler:)\\s*spotify", priority: 30 },
       ],
     },
     {
@@ -458,12 +462,12 @@ export async function seedDefaultMerchants(): Promise<void> {
 
     for (const alias of item.aliases) {
       await db.execute(
-        `insert or ignore into merchant_aliases (merchant_id, match_type, match_value, priority)
-         select $1, $2, $3, $4
+        `insert or ignore into merchant_aliases (merchant_id, match_type, match_field, match_value, priority)
+         select $1, $2, $3, $4, $5
          where not exists (
-           select 1 from merchant_aliases where merchant_id = $1 and match_value = $3
+           select 1 from merchant_aliases where merchant_id = $1 and match_value = $4 and match_field = $3
          )`,
-        [merchantId, alias.type, alias.value, alias.priority],
+        [merchantId, alias.type, alias.field ?? "counterparty", alias.value, alias.priority],
       );
     }
   }

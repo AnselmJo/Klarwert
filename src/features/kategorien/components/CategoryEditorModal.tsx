@@ -95,7 +95,7 @@ export function CategoryEditorModal({ open, category, onOpenChange, onSaved }: C
       setIcon(category.icon ?? ICON_CHOICES[0]);
       setParentId(category.parent_id);
       if (category.is_template === 0 && category.is_system === 0) {
-        getCategoryAliases(category.id).then(setAliases);
+        void getCategoryAliases(category.id).then(setAliases);
       } else {
         setAliases([]);
       }
@@ -255,9 +255,11 @@ export function CategoryEditorModal({ open, category, onOpenChange, onSaved }: C
                     type="button"
                     aria-label={`Alias '${alias}' entfernen`}
                     className="text-slate hover:text-brick"
-                    onClick={async () => {
-                      await removeCategoryAlias(category!.id, alias);
-                      setAliases((prev) => prev.filter((a) => a !== alias));
+                    onClick={() => {
+                      void (async () => {
+                        await removeCategoryAlias(category.id, alias);
+                        setAliases((prev) => prev.filter((a) => a !== alias));
+                      })();
                     }}
                   >
                     <X className="size-3" />
@@ -276,7 +278,7 @@ export function CategoryEditorModal({ open, category, onOpenChange, onSaved }: C
                     e.preventDefault();
                     const trimmed = newAlias.trim();
                     if (!aliases.includes(trimmed)) {
-                      void addCategoryAlias(category!.id, trimmed).then(() => {
+                      void addCategoryAlias(category.id, trimmed).then(() => {
                         setAliases((prev) => [...prev, trimmed]);
                         setNewAlias("");
                       });
@@ -290,13 +292,15 @@ export function CategoryEditorModal({ open, category, onOpenChange, onSaved }: C
                 variant="outline"
                 aria-label="Alias hinzufügen"
                 disabled={!newAlias.trim() || aliases.includes(newAlias.trim())}
-                onClick={async () => {
-                  const trimmed = newAlias.trim();
-                  if (trimmed && !aliases.includes(trimmed)) {
-                    await addCategoryAlias(category!.id, trimmed);
-                    setAliases((prev) => [...prev, trimmed]);
-                    setNewAlias("");
-                  }
+                onClick={() => {
+                  void (async () => {
+                    const trimmed = newAlias.trim();
+                    if (trimmed && !aliases.includes(trimmed)) {
+                      await addCategoryAlias(category.id, trimmed);
+                      setAliases((prev) => [...prev, trimmed]);
+                      setNewAlias("");
+                    }
+                  })();
                 }}
               >
                 <Plus className="size-4" />

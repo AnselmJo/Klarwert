@@ -23,6 +23,15 @@ export interface ParsedFile {
 
 export const MAX_IMPORT_FILE_BYTES = 20 * 1024 * 1024;
 
+/** CSV-/Excel-Zellwert (PapaParse: `unknown`, read-excel-file: auch `Date`) in getrimmten String wandeln. */
+function cellToString(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" || typeof value === "boolean") return String(value).trim();
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  return "";
+}
+
 export interface RawGridResult {
   grid: string[][];
   encoding: string;
@@ -45,7 +54,7 @@ export async function parseRawGrid(file: File): Promise<RawGridResult> {
     const { readSheet } = await import("read-excel-file/browser");
     const rows = await readSheet(file);
     return {
-      grid: rows.map((r) => r.map((c) => (c === null || c === undefined ? "" : String(c).trim()))),
+      grid: rows.map((r) => r.map(cellToString)),
       encoding: "utf-8",
       delimiter: null,
     };
@@ -58,9 +67,7 @@ export async function parseRawGrid(file: File): Promise<RawGridResult> {
   const delimiter = detectDelimiter(firstLine);
   const parsed = Papa.parse<unknown[]>(text, { delimiter, skipEmptyLines: true });
   return {
-    grid: (parsed.data as unknown[][]).map((r) =>
-      Array.isArray(r) ? r.map((c) => String(c ?? "").trim()) : [],
-    ),
+    grid: parsed.data.map((r) => (Array.isArray(r) ? r.map(cellToString) : [])),
     encoding,
     delimiter,
   };

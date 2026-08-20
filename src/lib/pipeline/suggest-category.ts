@@ -149,7 +149,7 @@ export async function suggestCategory(
     aliases = await db.select<{ category_id: number; alias: string }[]>(
       "select category_id, alias from category_aliases"
     );
-  } catch (e) {
+  } catch {
     // category_aliases might not exist in old schemas, ignore
   }
 

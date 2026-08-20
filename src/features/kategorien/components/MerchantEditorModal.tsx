@@ -59,8 +59,8 @@ function ruleToDraft(rule: RuleWithConditions): DraftRule {
   const condition = rule.groups[0]?.conditions[0];
   return {
     id: rule.id,
-    field: (condition?.field as RuleField) ?? "counterparty",
-    operator: (condition?.operator as RuleOperator) ?? "contains",
+    field: (condition?.field) ?? "counterparty",
+    operator: (condition?.operator) ?? "contains",
     value: condition?.value ?? "",
     category_id: rule.category_id,
   };
@@ -160,9 +160,9 @@ export function MerchantEditorModal({ open, merchant, onOpenChange, onSaved }: M
         }
       }
 
-      queryClient.invalidateQueries({ queryKey: ["merchants"] });
-      queryClient.invalidateQueries({ queryKey: ["merchant-aliases"] });
-      queryClient.invalidateQueries({ queryKey: ["merchant-rules", merchantId] });
+      void queryClient.invalidateQueries({ queryKey: ["merchants"] });
+      void queryClient.invalidateQueries({ queryKey: ["merchant-aliases"] });
+      void queryClient.invalidateQueries({ queryKey: ["merchant-rules", merchantId] });
       onSaved();
       onOpenChange(false);
     } catch (e) {
@@ -240,10 +240,12 @@ export function MerchantEditorModal({ open, merchant, onOpenChange, onSaved }: M
                     {a.match_value}
                     <button
                       type="button"
-                      onClick={async () => {
-                        await removeMerchantAlias(a.id);
-                        queryClient.invalidateQueries({ queryKey: ["merchant-aliases", merchant.id] });
-                        queryClient.invalidateQueries({ queryKey: ["merchant-aliases"] });
+                      onClick={() => {
+                        void (async () => {
+                          await removeMerchantAlias(a.id);
+                          void queryClient.invalidateQueries({ queryKey: ["merchant-aliases", merchant.id] });
+                          void queryClient.invalidateQueries({ queryKey: ["merchant-aliases"] });
+                        })();
                       }}
                     >
                       ×
@@ -253,13 +255,15 @@ export function MerchantEditorModal({ open, merchant, onOpenChange, onSaved }: M
               <Input
                 value={newAlias}
                 onChange={(e) => setNewAlias(e.target.value)}
-                onKeyDown={async (e) => {
+                onKeyDown={(e) => {
                   if (e.key !== "Enter" || !newAlias.trim()) return;
                   e.preventDefault();
                   if (merchant) {
-                    await addMerchantAlias({ merchant_id: merchant.id, match_type: "name_fuzzy", match_value: newAlias.trim() });
-                    queryClient.invalidateQueries({ queryKey: ["merchant-aliases", merchant.id] });
-                    queryClient.invalidateQueries({ queryKey: ["merchant-aliases"] });
+                    void (async () => {
+                      await addMerchantAlias({ merchant_id: merchant.id, match_type: "name_fuzzy", match_value: newAlias.trim() });
+                      void queryClient.invalidateQueries({ queryKey: ["merchant-aliases", merchant.id] });
+                      void queryClient.invalidateQueries({ queryKey: ["merchant-aliases"] });
+                    })();
                   } else {
                     setAliases((prev) => [...prev, newAlias.trim()]);
                   }
