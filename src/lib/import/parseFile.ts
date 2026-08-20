@@ -29,18 +29,23 @@ export interface RawGridResult {
   delimiter: "," | ";" | "\t" | null;
 }
 
+/**
+ * Nur `.xlsx` (modernes OOXML-Format), bewusst kein `.xls` (altes Binärformat): die UI bietet
+ * ohnehin nur `.csv,.xlsx` an, `read-excel-file` unterstützt `.xls` nicht, und `xlsx`/SheetJS
+ * (das das könnte) hatte genau hier eine Prototype-Pollution-Lücke (CVE-2023-30533) – siehe
+ * prompt-architektur-haertung.md A1.
+ */
+const XLSX_RE = /\.xlsx$/i;
+
 /** Roh-Raster ohne Annahme, welche Zeile die Kopfzeile ist (für Schritt 1.5). */
 export async function parseRawGrid(file: File): Promise<RawGridResult> {
-  const isXlsx = /\.xlsx?$/i.test(file.name);
-
-  if (isXlsx) {
-    const XLSX = await import("xlsx");
-    const buffer = await file.arrayBuffer();
-    const workbook = XLSX.read(buffer, { type: "array", cellDates: true });
-    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-    const grid = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: "" });
+  if (XLSX_RE.test(file.name)) {
+    // v9-API: der Default-Export liefert alle Sheets zurück, `readSheet` gezielt nur das erste
+    // (siehe Migrationshinweise 6.x -> 9.x im README von read-excel-file).
+    const { readSheet } = await import("read-excel-file/browser");
+    const rows = await readSheet(file);
     return {
-      grid: grid.map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? "").trim()) : [])),
+      grid: rows.map((r) => r.map((c) => (c === null || c === undefined ? "" : String(c).trim()))),
       encoding: "utf-8",
       delimiter: null,
     };

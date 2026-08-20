@@ -23,7 +23,7 @@ export default defineConfig(async () => ({
             if (id.includes("echarts")) {
               return "vendor-echarts";
             }
-            if (id.includes("xlsx")) {
+            if (id.includes("read-excel-file")) {
               return "vendor-xlsx";
             }
             if (id.includes("lucide-react")) {
