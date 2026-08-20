@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Lokale Planungs-/Konzept-Dokumente – nie pushen/pullen, nur für lokale Entwicklung.
+context/
