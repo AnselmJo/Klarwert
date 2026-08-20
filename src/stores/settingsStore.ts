@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { getAllSettings, setSetting } from "@/db/repositories/settings";
+import i18n from "@/i18n";
 
 interface SettingsState {
   loaded: boolean;
@@ -10,6 +11,7 @@ interface SettingsState {
   onboardingDone: boolean;
   dateDisplayFormat: "dd.MM.yyyy" | "yyyy-MM-dd";
   useRuleTemplates: boolean;
+  language: string;
   load: () => Promise<void>;
   setCurrency: (currency: string) => Promise<void>;
   setImportReminderDays: (days: number) => Promise<void>;
@@ -17,6 +19,7 @@ interface SettingsState {
   completeOnboarding: () => Promise<void>;
   setDateDisplayFormat: (format: "dd.MM.yyyy" | "yyyy-MM-dd") => Promise<void>;
   setUseRuleTemplates: (enabled: boolean) => Promise<void>;
+  setLanguage: (lang: string) => Promise<void>;
 }
 
 export const useSettingsStore = create<SettingsState>((set) => ({
@@ -28,9 +31,12 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   onboardingDone: false,
   dateDisplayFormat: "dd.MM.yyyy",
   useRuleTemplates: true,
+  language: "de",
 
   load: async () => {
     const all = await getAllSettings();
+    const lang = all.language ?? "de";
+    await i18n.changeLanguage(lang);
     set({
       loaded: true,
       currency: all.currency ?? "EUR",
@@ -40,6 +46,7 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       onboardingDone: all.onboarding_done === "1",
       dateDisplayFormat: all.date_display_format ?? "dd.MM.yyyy",
       useRuleTemplates: (all.use_rule_templates ?? "1") === "1",
+      language: lang,
     });
   },
 
@@ -72,5 +79,11 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   setUseRuleTemplates: async (enabled) => {
     await setSetting("use_rule_templates", enabled ? "1" : "0");
     set({ useRuleTemplates: enabled });
+  },
+
+  setLanguage: async (lang) => {
+    await setSetting("language", lang);
+    await i18n.changeLanguage(lang);
+    set({ language: lang });
   },
 }));

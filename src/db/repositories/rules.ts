@@ -349,6 +349,10 @@ export async function listDistinctValuesForField(field: "counterparty" | "purpos
   return rows.map((r) => r.value);
 }
 
+import { z } from "zod";
+
+const ExtraFieldsSchema = z.record(z.string(), z.string());
+
 /** Über die zuletzt importierten Buchungen hinweg tatsächlich vorkommende extra_fields_json-Schlüssel. */
 export async function listExtraFieldKeys(): Promise<string[]> {
   const db = await getDb();
@@ -358,7 +362,7 @@ export async function listExtraFieldKeys(): Promise<string[]> {
   const keys = new Set<string>();
   for (const r of rows) {
     try {
-      const obj = JSON.parse(r.extra_fields_json);
+      const obj = ExtraFieldsSchema.parse(JSON.parse(r.extra_fields_json));
       for (const k of Object.keys(obj)) keys.add(k);
     } catch {
       // ignorieren
@@ -366,3 +370,4 @@ export async function listExtraFieldKeys(): Promise<string[]> {
   }
   return [...keys].sort();
 }
+

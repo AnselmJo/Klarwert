@@ -43,15 +43,22 @@ export function isoDayBefore(iso: string): string {
 
 export type DisplayDateFormat = "dd.MM.yyyy" | "yyyy-MM-dd";
 
+import i18n from "@/i18n";
+
 /**
- * Formats an ISO date (yyyy-MM-dd) for display according to the user's preference.
- * Falls back to dd.MM.yyyy if format is unset.
+ * Formats an ISO date (yyyy-MM-dd) for display according to the user's preference and locale.
+ * Falls back to localized format if format is unset or "dd.MM.yyyy" (which we treat as "local").
  */
 export function formatDate(iso: string, format: DisplayDateFormat = "dd.MM.yyyy"): string {
   if (!iso || iso.length < 10) return iso;
-  const year = iso.slice(0, 4);
-  const month = iso.slice(5, 7);
-  const day = iso.slice(8, 10);
-  if (format === "yyyy-MM-dd") return `${year}-${month}-${day}`;
-  return `${day}.${month}.${year}`;
+  if (format === "yyyy-MM-dd") return iso;
+
+  const locale = i18n.language === "en" ? "en-US" : "de-DE";
+  const date = new Date(`${iso}T00:00:00Z`); // parse as UTC so the day doesn't shift
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "UTC"
+  }).format(date);
 }

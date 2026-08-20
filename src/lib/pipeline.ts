@@ -80,7 +80,7 @@ async function findMerchantMatch(tx: PipelineTx, db: Database): Promise<Merchant
       const extra = JSON.parse((tx as any).extra_fields_json);
       if (extra?.recipient_iban) recipientIban = String(extra.recipient_iban).trim().toLowerCase();
     } catch {
-      // ungueltiges JSON, recipientIban bleibt null
+      // ungueltiges JSON
     }
   }
 
@@ -93,113 +93,118 @@ async function findMerchantMatch(tx: PipelineTx, db: Database): Promise<Merchant
     ? normalizeCounterparty(providerExtraction.merchantName)
     : normalizeCounterparty(tx.counterparty);
 
-  if (!searchCounterparty && !recipientIban) return null;
+  const searchPurpose = tx.purpose ? normalizeCounterparty(tx.purpose) : "";
+  const rawCounterparty = tx.counterparty;
+  const rawPurpose = tx.purpose ?? "";
 
-  // 1. IBAN Match
-  if (recipientIban) {
-    const ibanRows = await db.select<
-      { merchant_id: number; default_category_id: number | null }[]
-    >(
-      `select m.id as merchant_id, m.default_category_id
-       from merchant_aliases ma
-       join merchants m on m.id = ma.merchant_id
-       where ma.match_type = 'iban' and lower(trim(ma.match_value)) = $1
-         and m.is_active = 1
-         and m.id not in (select merchant_id from merchant_suppressions)
-       order by ma.priority asc limit 1`,
-      [recipientIban],
-    );
-    if (ibanRows.length > 0) {
-      return {
-        best: {
-          merchant_id: ibanRows[0].merchant_id,
-          category_id: ibanRows[0].default_category_id,
-          matched_by: "merchant_iban",
-          confidence: 1.0,
-        },
-        alternatives: [],
-      };
-    }
-  }
-
-  if (!searchCounterparty) return null;
-
-  // Fetch all active aliases for unsuppressed merchants
   const aliases = await db.select<
     {
       merchant_id: number;
       default_category_id: number | null;
+      alias_id: number;
       match_type: string;
+      match_field: string;
       match_value: string;
       priority: number;
     }[]
   >(
-    `select m.id as merchant_id, m.default_category_id, ma.match_type, ma.match_value, ma.priority
+    `select m.id as merchant_id, m.default_category_id, ma.id as alias_id, ma.match_type, ma.match_field, ma.match_value, ma.priority
      from merchant_aliases ma
      join merchants m on m.id = ma.merchant_id
      where m.is_active = 1
-       and ma.match_type != 'iban'
        and m.id not in (select merchant_id from merchant_suppressions)
-     order by ma.priority asc`,
+     order by 
+       case ma.match_type 
+         when 'iban' then 1 
+         when 'name_exact' then 2 
+         when 'regex' then 3 
+         when 'name_fuzzy' then 4 
+       end asc,
+       case ma.match_field
+         when 'counterparty' then 1
+         when 'purpose' then 2
+         when 'any' then 3
+       end asc,
+       ma.priority asc,
+       length(ma.match_value) desc,
+       ma.id asc`
   );
 
-  // 2. Exact Name Match
-  const exactMatches: MerchantMatchResult[] = [];
-  for (const a of aliases.filter((x) => x.match_type === "name_exact")) {
-    if (normalizeCounterparty(a.match_value) === searchCounterparty) {
-      exactMatches.push({
-        merchant_id: a.merchant_id,
-        category_id: a.default_category_id,
-        matched_by: "merchant_alias",
-        confidence: 0.95,
-      });
-    }
-  }
-  if (exactMatches.length > 0) {
-    const distinct = dedupeByMerchant(exactMatches);
-    return { best: distinct[0], alternatives: distinct.slice(1, 3) };
-  }
+  const matches: MerchantMatchResult[] = [];
 
-  // 3. Fuzzy / Substring Match – alle Kandidaten oberhalb einer niedrigen Schwelle sammeln,
-  // damit knapp unterlegene Alternativen für die Transparenz-Anzeige verfügbar sind.
-  const fuzzyMatches: MerchantMatchResult[] = [];
-  for (const a of aliases.filter((x) => x.match_type === "name_fuzzy")) {
-    const aliasNorm = normalizeCounterparty(a.match_value);
-    const isSubstring = searchCounterparty.includes(aliasNorm) || aliasNorm.includes(searchCounterparty);
-    const score = isSubstring ? 0.9 : calculateSimilarity(searchCounterparty, aliasNorm);
-    if (score >= 0.6) {
-      fuzzyMatches.push({
-        merchant_id: a.merchant_id,
-        category_id: a.default_category_id,
-        matched_by: "merchant_alias",
-        confidence: Math.round(score * 100) / 100,
-      });
-    }
-  }
-  if (fuzzyMatches.length > 0) {
-    const distinct = dedupeByMerchant(fuzzyMatches);
-    if (distinct[0].confidence >= 0.8) {
-      return { best: distinct[0], alternatives: distinct.slice(1, 3) };
-    }
-  }
+  for (const a of aliases) {
+    // Falls wir schon einen Top-Match haben, sammeln wir nur noch bis zu 2 Alternativen
+    if (matches.length >= 3) break;
 
-  // 4. Regex Match
-  for (const a of aliases.filter((x) => x.match_type === "regex")) {
-    try {
-      const reg = new RegExp(a.match_value, "i");
-      if (reg.test(tx.counterparty) || (tx.purpose && reg.test(tx.purpose))) {
-        return {
-          best: {
-            merchant_id: a.merchant_id,
-            category_id: a.default_category_id,
-            matched_by: "merchant_alias",
-            confidence: 0.85,
-          },
-          alternatives: [],
-        };
+    let isMatch = false;
+    let confidence = 0;
+    let matchedBy: "merchant_iban" | "merchant_alias" = "merchant_alias";
+
+    if (a.match_type === "iban") {
+      if (recipientIban && a.match_value === recipientIban) {
+        isMatch = true;
+        confidence = 1.0;
+        matchedBy = "merchant_iban";
       }
-    } catch {
-      // ungueltiges Regex-Muster, Alias ueberspringen
+    } else {
+      const fieldTargetsNorm = [];
+      const fieldTargetsRaw = [];
+      if (a.match_field === "counterparty" || a.match_field === "any") {
+        if (searchCounterparty) fieldTargetsNorm.push(searchCounterparty);
+        fieldTargetsRaw.push(rawCounterparty);
+      }
+      if (a.match_field === "purpose" || a.match_field === "any") {
+        if (searchPurpose) fieldTargetsNorm.push(searchPurpose);
+        if (rawPurpose) fieldTargetsRaw.push(rawPurpose);
+      }
+
+      if (a.match_type === "name_exact") {
+        const normVal = normalizeCounterparty(a.match_value);
+        if (fieldTargetsNorm.includes(normVal)) {
+          isMatch = true;
+          confidence = 0.95;
+        }
+      } else if (a.match_type === "regex") {
+        try {
+          const reg = new RegExp(a.match_value, "i");
+          if (fieldTargetsRaw.some(t => reg.test(t))) {
+            isMatch = true;
+            confidence = 0.85;
+          }
+        } catch {
+          // invalid regex
+        }
+      } else if (a.match_type === "name_fuzzy") {
+        const aliasNorm = normalizeCounterparty(a.match_value);
+        let bestScore = 0;
+        for (const target of fieldTargetsNorm) {
+          const isSubstring = target.includes(aliasNorm) || aliasNorm.includes(target);
+          const score = isSubstring ? 0.9 : calculateSimilarity(target, aliasNorm);
+          if (score > bestScore) bestScore = score;
+        }
+        if (bestScore >= 0.6) {
+          isMatch = true;
+          confidence = Math.round(bestScore * 100) / 100;
+        }
+      }
+    }
+
+    if (isMatch) {
+      matches.push({
+        merchant_id: a.merchant_id,
+        category_id: a.default_category_id,
+        matched_by: matchedBy,
+        confidence,
+      });
+    }
+  }
+
+  if (matches.length > 0) {
+    const distinct = dedupeByMerchant(matches);
+    // Nur zurückgeben, wenn der beste Match ausreichend konfident ist (für Fuzzy >= 0.8 gefordert, 
+    // aber wir prüfen das allgemein für den Top-Hit)
+    if (distinct[0].confidence >= 0.8 || distinct[0].matched_by === "merchant_iban") {
+      return { best: distinct[0], alternatives: distinct.slice(1, 3) };
     }
   }
 

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import {
   parseGermanDateToIso,
   parseIsoDate,
@@ -6,6 +6,7 @@ import {
   isoDayBefore,
   formatDate,
 } from "@/lib/dates";
+import i18n from "@/i18n";
 
 describe("parseGermanDateToIso", () => {
   it("parst dd.MM.yyyy", () => {
@@ -46,11 +47,22 @@ describe("isoDayBefore", () => {
 });
 
 describe("formatDate", () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage("de");
+  });
+
   it("formatiert nach de-Anzeigeformat (Default)", () => {
     expect(formatDate("2023-12-31")).toBe("31.12.2023");
   });
 
-  it("formatiert nach iso-Anzeigeformat", () => {
+  it("formatiert nach en-Anzeigeformat", async () => {
+    await i18n.changeLanguage("en");
+    expect(formatDate("2023-12-31")).toBe("12/31/2023");
+  });
+
+  it("formatiert nach iso-Anzeigeformat (unabhängig von Sprache)", async () => {
+    expect(formatDate("2023-12-31", "yyyy-MM-dd")).toBe("2023-12-31");
+    await i18n.changeLanguage("en");
     expect(formatDate("2023-12-31", "yyyy-MM-dd")).toBe("2023-12-31");
   });
 

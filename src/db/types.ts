@@ -334,6 +334,7 @@ export type SettingsMap = {
   use_rule_templates: "0" | "1";
   rule_templates_migrated_to_merchants: "0" | "1";
   check_updates_on_startup: "0" | "1";
+  language: string;
 };
 
 export type NotificationType =

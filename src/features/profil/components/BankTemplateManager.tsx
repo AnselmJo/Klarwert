@@ -4,8 +4,7 @@ import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { listImportProfiles, deleteImportProfile } from "@/db/repositories/importProfiles";
-import type { ImportProfile } from "@/db/types";
+import { listImportProfiles, deleteImportProfile, type ParsedImportProfile } from "@/db/repositories/importProfiles";
 import { BankTemplateEditorModal } from "@/features/profil/components/BankTemplateEditorModal";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errorToast";
@@ -18,8 +17,8 @@ export function BankTemplateManager() {
   });
 
   const [editorOpen, setEditorOpen] = useState(false);
-  const [editingProfile, setEditingProfile] = useState<ImportProfile | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<ImportProfile | null>(null);
+  const [editingProfile, setEditingProfile] = useState<ParsedImportProfile | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ParsedImportProfile | null>(null);
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: ["import-profiles"] });
@@ -30,7 +29,7 @@ export function BankTemplateManager() {
     setEditorOpen(true);
   }
 
-  function openEdit(profile: ImportProfile) {
+  function openEdit(profile: ParsedImportProfile) {
     setEditingProfile(profile);
     setEditorOpen(true);
   }

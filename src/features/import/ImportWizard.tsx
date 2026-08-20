@@ -241,8 +241,8 @@ export function ImportWizard({ open, assetId, onOpenChange, onCompleted, forceMa
 
     const fingerprint = computeHeaderFingerprint(parsed.headers);
     const profile = await findByFingerprint(fingerprint);
-    if (profile) {
-      const map: ColumnMap = JSON.parse(profile.column_map_json);
+    if (profile && profile.column_map_json) {
+      const map: ColumnMap = profile.column_map_json as ColumnMap;
       const defaultRole: "keep" | "ignore" = profile.import_all_columns ? "keep" : "ignore";
       const byColumn: Record<number, ColumnRole | "ignore" | "keep"> = {};
       for (let i = 0; i < parsed.headers.length; i++) {

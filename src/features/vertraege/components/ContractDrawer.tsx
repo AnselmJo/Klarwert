@@ -35,6 +35,7 @@ const STATUS_LABELS: Record<ContractStatus, string> = {
   confirmed: "Bestätigt",
   price_changed: "Preisänderung erkannt",
   paused: "Pausiert",
+  suggested_ended: "Mögl. beendet",
   ended: "Beendet",
 };
 

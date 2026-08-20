@@ -4,6 +4,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import globals from "globals";
 import eslintConfigPrettier from "eslint-config-prettier";
+import i18nextPlugin from "eslint-plugin-i18next";
 
 /**
  * Typ-gestütztes Linting bewusst statt Biome (siehe prompt-architektur-haertung.md A2):
@@ -69,6 +70,19 @@ export default tseslint.config(
     files: ["src/test/sqliteTestDb.ts"],
     rules: {
       "@typescript-eslint/require-await": "off",
+    },
+  },
+  {
+    // C6: Lint-Regel gegen hartkodierte Strings in migrierten Namespaces (Proof of Concept)
+    files: ["src/features/rechner/**/*.{ts,tsx}"],
+    plugins: {
+      i18next: i18nextPlugin,
+    },
+    rules: {
+      "i18next/no-literal-string": ["error", {
+        markupOnly: true,
+        ignoreAttribute: ["value", "className", "variant", "size", "type", "id", "htmlFor", "style", "fill", "stroke", "width", "height", "d", "viewBox"]
+      }],
     },
   },
   eslintConfigPrettier,

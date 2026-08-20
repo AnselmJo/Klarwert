@@ -67,7 +67,6 @@ export function extractMerchantFromPaymentProvider(tx: {
   purpose?: string | null;
 }): { merchantName: string | null; extractedFrom: "counterparty" | "purpose" | null } {
   const cp = tx.counterparty.trim();
-  const purpose = (tx.purpose ?? "").trim();
   const cpLower = cp.toLowerCase();
 
   // 1. PayPal im Counterparty-Feld (z.B. "PAYPAL *REWE ONLINE", "PP.1234.PAYPAL *SPOTIFY")

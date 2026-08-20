@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import ReactECharts from "echarts-for-react";
 import { Download, Flame, HelpCircle, Save, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatEur } from "@/lib/money";
@@ -15,7 +22,12 @@ import { usePersons } from "@/hooks/usePersons";
 import { calculateFire } from "@/lib/rechner/fire";
 import { calculateZinseszins } from "@/lib/rechner/zinseszins";
 import { calculateEntnahme } from "@/lib/rechner/entnahme";
-import { deleteScenario, listSavedScenarios, saveScenario, type SavedScenario } from "@/db/repositories/rechner";
+import {
+  deleteScenario,
+  listSavedScenarios,
+  saveScenario,
+  type SavedScenario,
+} from "@/db/repositories/rechner";
 import { amountAxisLabel } from "@/lib/charts/theme";
 import { useElementWidth } from "@/hooks/useElementWidth";
 import { toast } from "sonner";
@@ -112,6 +124,7 @@ function getStoredState<T>(key: string, fallback: T): T {
 }
 
 export function RechnerPage() {
+  const { t } = useTranslation("rechner");
   const dateDisplayFormat = useSettingsStore((s) => s.dateDisplayFormat);
   const { data: persons } = usePersons();
   const [activeTab, setActiveTab] = useState<"fire" | "zinseszins" | "entnahme">(() =>
@@ -125,18 +138,30 @@ export function RechnerPage() {
   const entChartContainer = useElementWidth<HTMLDivElement>();
 
   // --- FIRE State ---
-  const [fireMode, setFireMode] = useState<"when_free" | "how_much">(() => getStoredState("fireMode", "when_free"));
-  const [fireMonthlyNet, setFireMonthlyNet] = useState(() => getStoredState("fireMonthlyNet", "2500"));
+  const [fireMode, setFireMode] = useState<"when_free" | "how_much">(() =>
+    getStoredState("fireMode", "when_free"),
+  );
+  const [fireMonthlyNet, setFireMonthlyNet] = useState(() =>
+    getStoredState("fireMonthlyNet", "2500"),
+  );
   const [fireReturn, setFireReturn] = useState(() => getStoredState("fireReturn", "6.0"));
   const [fireInflation, setFireInflation] = useState(() => getStoredState("fireInflation", "2.0"));
   const [fireSwr, setFireSwr] = useState(() => getStoredState("fireSwr", "3.5"));
   const [fireTax, setFireTax] = useState(() => getStoredState("fireTax", "26.375"));
-  const [fireTeilfreistellung, setFireTeilfreistellung] = useState(() => getStoredState("fireTeilfreistellung", true));
+  const [fireTeilfreistellung, setFireTeilfreistellung] = useState(() =>
+    getStoredState("fireTeilfreistellung", true),
+  );
   const [fireCapital, setFireCapital] = useState(() => getStoredState("fireCapital", "50000"));
-  const [fireSavingsRate, setFireSavingsRate] = useState(() => getStoredState("fireSavingsRate", "800"));
+  const [fireSavingsRate, setFireSavingsRate] = useState(() =>
+    getStoredState("fireSavingsRate", "800"),
+  );
   const [fireTargetAge, setFireTargetAge] = useState(() => getStoredState("fireTargetAge", "60"));
-  const [fireCapitalDepletion, setFireCapitalDepletion] = useState(() => getStoredState("fireCapitalDepletion", false));
-  const [firePersonId, setFirePersonId] = useState<string>(() => getStoredState("firePersonId", "all"));
+  const [fireCapitalDepletion, setFireCapitalDepletion] = useState(() =>
+    getStoredState("fireCapitalDepletion", false),
+  );
+  const [firePersonId, setFirePersonId] = useState<string>(() =>
+    getStoredState("firePersonId", "all"),
+  );
 
   // --- Zinseszins State ---
   const [zinInitial, setZinInitial] = useState(() => getStoredState("zinInitial", "10000"));
@@ -148,7 +173,9 @@ export function RechnerPage() {
   const [zinTer, setZinTer] = useState(() => getStoredState("zinTer", "0.2"));
   const [zinTaxActive, setZinTaxActive] = useState(() => getStoredState("zinTaxActive", true));
   const [zinTaxRate, setZinTaxRate] = useState(() => getStoredState("zinTaxRate", "26.375"));
-  const [zinPayout, setZinPayout] = useState<"ausschüttend" | "thesaurierend">(() => getStoredState("zinPayout", "thesaurierend"));
+  const [zinPayout, setZinPayout] = useState<"ausschüttend" | "thesaurierend">(() =>
+    getStoredState("zinPayout", "thesaurierend"),
+  );
 
   // --- Entnahme State ---
   const [entInitial, setEntInitial] = useState(() => getStoredState("entInitial", "300000"));
@@ -252,7 +279,9 @@ export function RechnerPage() {
       taxRatePercent: parseFloat(fireTax) || 0,
       teilfreistellung: fireTeilfreistellung,
       currentCapitalCents: Math.round((parseFloat(fireCapital.replace(/\./g, "")) || 0) * 100),
-      monthlySavingsRateCents: Math.round((parseFloat(fireSavingsRate.replace(/\./g, "")) || 0) * 100),
+      monthlySavingsRateCents: Math.round(
+        (parseFloat(fireSavingsRate.replace(/\./g, "")) || 0) * 100,
+      ),
       targetAge: parseInt(fireTargetAge, 10) || 60,
       capitalDepletion: fireCapitalDepletion,
       currentAge: fireCurrentAge,
@@ -281,10 +310,27 @@ export function RechnerPage() {
       tooltip: { trigger: "axis" },
       legend: { data: ["Einzahlungen", "Wertzuwachs"], bottom: 0 },
       xAxis: { type: "category", data: years },
-      yAxis: { type: "value", axisLabel: amountAxisLabel(fireChartContainer.width > 0 && fireChartContainer.width < NARROW_CHART_BREAKPOINT) },
+      yAxis: {
+        type: "value",
+        axisLabel: amountAxisLabel(
+          fireChartContainer.width > 0 && fireChartContainer.width < NARROW_CHART_BREAKPOINT,
+        ),
+      },
       series: [
-        { name: "Einzahlungen", type: "bar", stack: "total", data: contrib, itemStyle: { color: "#4a6fa5" } },
-        { name: "Wertzuwachs", type: "bar", stack: "total", data: growth, itemStyle: { color: "#6f9a6d" } },
+        {
+          name: "Einzahlungen",
+          type: "bar",
+          stack: "total",
+          data: contrib,
+          itemStyle: { color: "#4a6fa5" },
+        },
+        {
+          name: "Wertzuwachs",
+          type: "bar",
+          stack: "total",
+          data: growth,
+          itemStyle: { color: "#6f9a6d" },
+        },
       ],
     };
   }, [fireResult, fireChartContainer.width]);
@@ -302,7 +348,18 @@ export function RechnerPage() {
       taxRatePercent: parseFloat(zinTaxRate) || 0,
       payoutType: zinPayout,
     });
-  }, [zinInitial, zinSavings, zinStepUp, zinReturn, zinYears, zinInflation, zinTer, zinTaxActive, zinTaxRate, zinPayout]);
+  }, [
+    zinInitial,
+    zinSavings,
+    zinStepUp,
+    zinReturn,
+    zinYears,
+    zinInflation,
+    zinTer,
+    zinTaxActive,
+    zinTaxRate,
+    zinPayout,
+  ]);
 
   const zinChartOption = useMemo(() => {
     const years = zinResult.yearlyPoints.map((p) => p.year);
@@ -313,10 +370,27 @@ export function RechnerPage() {
       tooltip: { trigger: "axis" },
       legend: { data: ["Einzahlungen", "Erträge"], bottom: 0 },
       xAxis: { type: "category", data: years },
-      yAxis: { type: "value", axisLabel: amountAxisLabel(zinChartContainer.width > 0 && zinChartContainer.width < NARROW_CHART_BREAKPOINT) },
+      yAxis: {
+        type: "value",
+        axisLabel: amountAxisLabel(
+          zinChartContainer.width > 0 && zinChartContainer.width < NARROW_CHART_BREAKPOINT,
+        ),
+      },
       series: [
-        { name: "Einzahlungen", type: "bar", stack: "total", data: contrib, itemStyle: { color: "#4a6fa5" } },
-        { name: "Erträge", type: "bar", stack: "total", data: earnings, itemStyle: { color: "#b79a5b" } },
+        {
+          name: "Einzahlungen",
+          type: "bar",
+          stack: "total",
+          data: contrib,
+          itemStyle: { color: "#4a6fa5" },
+        },
+        {
+          name: "Erträge",
+          type: "bar",
+          stack: "total",
+          data: earnings,
+          itemStyle: { color: "#b79a5b" },
+        },
       ],
     };
   }, [zinResult, zinChartContainer.width]);
@@ -334,7 +408,18 @@ export function RechnerPage() {
       taxRatePercent: parseFloat(entTaxRate) || 0,
       userAge: fireCurrentAge,
     });
-  }, [entInitial, entMonthly, entAdjustInf, entHorizon, entReturn, entInflation, entTer, entTaxActive, entTaxRate, fireCurrentAge]);
+  }, [
+    entInitial,
+    entMonthly,
+    entAdjustInf,
+    entHorizon,
+    entReturn,
+    entInflation,
+    entTer,
+    entTaxActive,
+    entTaxRate,
+    fireCurrentAge,
+  ]);
 
   const entChartOption = useMemo(() => {
     const years = entResult.yearlyPoints.map((p) => p.year);
@@ -343,7 +428,12 @@ export function RechnerPage() {
     return {
       tooltip: { trigger: "axis" },
       xAxis: { type: "category", data: years },
-      yAxis: { type: "value", axisLabel: amountAxisLabel(entChartContainer.width > 0 && entChartContainer.width < NARROW_CHART_BREAKPOINT) },
+      yAxis: {
+        type: "value",
+        axisLabel: amountAxisLabel(
+          entChartContainer.width > 0 && entChartContainer.width < NARROW_CHART_BREAKPOINT,
+        ),
+      },
       series: [
         {
           name: "Kapitalverlauf",
@@ -404,7 +494,7 @@ export function RechnerPage() {
     saveScenario(activeTab, scenarioName.trim(), payload);
     setScenarioName("");
     setSavedList(listSavedScenarios());
-    toast.success("Szenario gespeichert");
+    toast.success(t("common.saveScenario"));
   }
 
   function handleLoadScenario(scen: SavedScenario) {
@@ -417,11 +507,14 @@ export function RechnerPage() {
         if (inputs.fireInflation !== undefined) setFireInflation(String(inputs.fireInflation));
         if (inputs.fireSwr !== undefined) setFireSwr(String(inputs.fireSwr));
         if (inputs.fireTax !== undefined) setFireTax(String(inputs.fireTax));
-        if (inputs.fireTeilfreistellung !== undefined) setFireTeilfreistellung(Boolean(inputs.fireTeilfreistellung));
+        if (inputs.fireTeilfreistellung !== undefined)
+          setFireTeilfreistellung(Boolean(inputs.fireTeilfreistellung));
         if (inputs.fireCapital !== undefined) setFireCapital(String(inputs.fireCapital));
-        if (inputs.fireSavingsRate !== undefined) setFireSavingsRate(String(inputs.fireSavingsRate));
+        if (inputs.fireSavingsRate !== undefined)
+          setFireSavingsRate(String(inputs.fireSavingsRate));
         if (inputs.fireTargetAge !== undefined) setFireTargetAge(String(inputs.fireTargetAge));
-        if (inputs.fireCapitalDepletion !== undefined) setFireCapitalDepletion(Boolean(inputs.fireCapitalDepletion));
+        if (inputs.fireCapitalDepletion !== undefined)
+          setFireCapitalDepletion(Boolean(inputs.fireCapitalDepletion));
         if (inputs.firePersonId !== undefined) setFirePersonId(String(inputs.firePersonId));
       } else if (scen.type === "zinseszins") {
         if (inputs.zinInitial !== undefined) setZinInitial(String(inputs.zinInitial));
@@ -445,16 +538,16 @@ export function RechnerPage() {
         if (inputs.entTaxActive !== undefined) setEntTaxActive(Boolean(inputs.entTaxActive));
         if (inputs.entTaxRate !== undefined) setEntTaxRate(String(inputs.entTaxRate));
       }
-      toast.success(`Szenario "${scen.name}" geladen`);
+      toast.success(t("common.loadScenario", { name: scen.name }));
     } catch {
-      showErrorToast("Fehler beim Laden des Szenarios");
+      showErrorToast(t("common.errorLoadScenario"));
     }
   }
 
   function handleDeleteScenario(id: string) {
     deleteScenario(id);
     setSavedList(listSavedScenarios());
-    toast.success("Szenario gelöscht");
+    toast.success(t("common.deleteScenario"));
   }
 
   const tabSavedScenarios = useMemo(
@@ -467,20 +560,22 @@ export function RechnerPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-heading text-xl text-charcoal">Rechner</h1>
-          <p className="text-sm text-slate">Simuliere FIRE-Ziel, Zinseszins-Effekt und Entnahmepläne.</p>
+          <p className="text-sm text-slate">
+            Simuliere FIRE-Ziel, Zinseszins-Effekt und Entnahmepläne.
+          </p>
         </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
         <TabsList className="grid w-full grid-cols-3 max-w-md">
           <TabsTrigger value="fire" className="gap-2">
-            <Flame className="size-4" /> FIRE
+            <Flame className="size-4" /> {t("tabs.fire")}
           </TabsTrigger>
           <TabsTrigger value="zinseszins" className="gap-2">
-            <TrendingUp className="size-4" /> Zinseszins
+            <TrendingUp className="size-4" /> {t("tabs.zinseszins")}
           </TabsTrigger>
           <TabsTrigger value="entnahme" className="gap-2">
-            <Wallet className="size-4" /> Entnahmeplan
+            <Wallet className="size-4" /> {t("tabs.entnahme")}
           </TabsTrigger>
         </TabsList>
 
@@ -491,32 +586,34 @@ export function RechnerPage() {
               <h2 className="text-sm font-semibold text-charcoal">Eingaben FIRE</h2>
 
               <div className="space-y-1.5">
-                <Label>Berechnungsmodus</Label>
+                <Label>{t("fire.mode")}</Label>
                 <Select value={fireMode} onValueChange={(v: any) => setFireMode(v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="when_free">Wann bin ich frei?</SelectItem>
-                    <SelectItem value="how_much">Wieviel muss ich sparen?</SelectItem>
+                    <SelectItem value="when_free">{t("fire.modes.when_free")}</SelectItem>
+                    <SelectItem value="how_much">{t("fire.modes.how_much")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5">
-                  <Label>Netto-Wunschbetrag (€ / mtl.)</Label>
-                  <TooltipHelp text="Monatlicher Betrag, der dir nach Steuern zur Verfügung stehen soll." />
+                  <Label>{t("fire.monthlyNet")}</Label>
+                  <TooltipHelp text={t("fire.monthlyNetTooltip")} />
                 </div>
                 <FormattedEuroInput value={fireMonthlyNet} onChange={setFireMonthlyNet} />
               </div>
 
               {fireMode === "when_free" ? (
                 <div className="space-y-1.5">
-                  <Label>Monatliche Sparrate (€)</Label>
+                  <Label>{t("fire.savingsRate")}</Label>
                   <FormattedEuroInput value={fireSavingsRate} onChange={setFireSavingsRate} />
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  <Label>Wunsch-Eintrittsalter</Label>
+                  <Label>{t("fire.targetAge")}</Label>
                   <Input value={fireTargetAge} onChange={(e) => setFireTargetAge(e.target.value)} />
                 </div>
               )}
@@ -524,13 +621,13 @@ export function RechnerPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-1.5">
-                    <Label>Rendite (% p.a.)</Label>
-                    <TooltipHelp text="Erwartete Wertentwicklung vor Steuern (z. B. 6% für Aktien-ETF)." />
+                    <Label>{t("fire.return")}</Label>
+                    <TooltipHelp text={t("fire.returnTooltip")} />
                   </div>
                   <Input value={fireReturn} onChange={(e) => setFireReturn(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Inflation (% p.a.)</Label>
+                  <Label>{t("fire.inflation")}</Label>
                   <Input value={fireInflation} onChange={(e) => setFireInflation(e.target.value)} />
                 </div>
               </div>
@@ -538,31 +635,36 @@ export function RechnerPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-1.5">
-                    <Label>Entnahmerate (% SWR)</Label>
-                    <TooltipHelp text="Safe Withdrawal Rate (z. B. 3,5% oder 4%)." />
+                    <Label>{t("fire.swr")}</Label>
+                    <TooltipHelp text={t("fire.swrTooltip")} />
                   </div>
                   <Input value={fireSwr} onChange={(e) => setFireSwr(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Steuersatz (%)</Label>
+                  <Label>{t("fire.tax")}</Label>
                   <Input value={fireTax} onChange={(e) => setFireTax(e.target.value)} />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label>Vorhandenes Kapital (€)</Label>
+                <Label>{t("fire.capital")}</Label>
                 <FormattedEuroInput value={fireCapital} onChange={setFireCapital} />
               </div>
 
               <div className="space-y-1.5">
-                <Label>Person für Alter</Label>
+                <Label>{t("fire.personForAge")}</Label>
                 <Select value={firePersonId} onValueChange={setFirePersonId}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Profil-Default ({fireCurrentAge} Jahre)</SelectItem>
+                    <SelectItem value="all">
+                      {t("fire.personDefault", { age: fireCurrentAge })}
+                    </SelectItem>
                     {persons?.map((p) => (
                       <SelectItem key={p.id} value={String(p.id)}>
-                        {p.name} {p.birth_year ? `(${new Date().getFullYear() - p.birth_year} Jahre)` : ""}
+                        {p.name}{" "}
+                        {p.birth_year ? `(${new Date().getFullYear() - p.birth_year} Jahre)` : ""}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -576,7 +678,7 @@ export function RechnerPage() {
                   onCheckedChange={(c) => setFireTeilfreistellung(c === true)}
                 />
                 <label htmlFor="fire-tf" className="text-xs text-charcoal">
-                  Teilfreistellung 30% (Aktien-ETF)
+                  {t("fire.teilfreistellung")}
                 </label>
               </div>
 
@@ -587,7 +689,7 @@ export function RechnerPage() {
                   onCheckedChange={(c) => setFireCapitalDepletion(c === true)}
                 />
                 <label htmlFor="fire-kv" className="text-xs text-charcoal">
-                  Mit Kapitalverzehr (bis Alter 100)
+                  {t("fire.capitalDepletion")}
                 </label>
               </div>
             </div>
@@ -595,20 +697,20 @@ export function RechnerPage() {
             <div className="space-y-6">
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-standard border border-border bg-card p-4">
-                  <span className="text-xs text-slate">Ziel-Jahr / Alter</span>
+                  <span className="text-xs text-slate">{t("fire.result.targetYearAge")}</span>
                   <div className="mt-1 text-xl font-bold text-charcoal">
                     {fireResult.fireYear} ({fireResult.fireAge} J.)
                   </div>
                   <span className="text-xs text-petrol">in {fireResult.yearsToFire} Jahren</span>
                 </div>
                 <div className="rounded-standard border border-border bg-card p-4">
-                  <span className="text-xs text-slate">Benötigtes Zielkapital</span>
+                  <span className="text-xs text-slate">{t("fire.result.requiredCapital")}</span>
                   <div className="mt-1 text-xl font-bold text-charcoal">
                     {formatEur(fireResult.requiredCapitalCents)}
                   </div>
                 </div>
                 <div className="rounded-standard border border-border bg-card p-4">
-                  <span className="text-xs text-slate">Erforderliche Sparrate</span>
+                  <span className="text-xs text-slate">{t("fire.result.requiredSavingsRate")}</span>
                   <div className="mt-1 text-xl font-bold text-charcoal">
                     {formatEur(fireResult.monthlySavingsRateCents)} / mtl.
                   </div>
@@ -616,7 +718,9 @@ export function RechnerPage() {
               </div>
 
               <div className="rounded-standard border border-border bg-card p-5">
-                <h3 className="mb-3 text-sm font-semibold text-charcoal">Kapitalaufbau-Verlauf</h3>
+                <h3 className="mb-3 text-sm font-semibold text-charcoal">
+                  {t("common.capitalCurve")}
+                </h3>
                 <div ref={fireChartContainer.ref}>
                   <ReactECharts option={fireChartOption} style={{ height: 300, width: "100%" }} />
                 </div>
@@ -629,48 +733,50 @@ export function RechnerPage() {
         <TabsContent value="zinseszins" className="mt-6 space-y-6">
           <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
             <div className="space-y-4 rounded-standard border border-border bg-card p-5">
-              <h2 className="text-sm font-semibold text-charcoal">Eingaben Zinseszins</h2>
+              <h2 className="text-sm font-semibold text-charcoal">{t("zins.title")}</h2>
               <div className="space-y-1.5">
-                <Label>Anfangskapital (€)</Label>
+                <Label>{t("zins.initial")}</Label>
                 <FormattedEuroInput value={zinInitial} onChange={setZinInitial} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Sparrate (€ mtl.)</Label>
+                  <Label>{t("zins.savings")}</Label>
                   <FormattedEuroInput value={zinSavings} onChange={setZinSavings} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Dynamik (% p.a.)</Label>
+                  <Label>{t("zins.stepUp")}</Label>
                   <Input value={zinStepUp} onChange={(e) => setZinStepUp(e.target.value)} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Zinssatz (% p.a.)</Label>
+                  <Label>{t("zins.return")}</Label>
                   <Input value={zinReturn} onChange={(e) => setZinReturn(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Laufzeit (Jahre)</Label>
+                  <Label>{t("zins.years")}</Label>
                   <Input value={zinYears} onChange={(e) => setZinYears(e.target.value)} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Inflation (%)</Label>
+                  <Label>{t("zins.inflation")}</Label>
                   <Input value={zinInflation} onChange={(e) => setZinInflation(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>TER / Gebühr (%)</Label>
+                  <Label>{t("zins.ter")}</Label>
                   <Input value={zinTer} onChange={(e) => setZinTer(e.target.value)} />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>Ertragsart</Label>
+                <Label>{t("zins.payout")}</Label>
                 <Select value={zinPayout} onValueChange={(v: any) => setZinPayout(v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="thesaurierend">Thesaurierend (Steuer am Ende)</SelectItem>
-                    <SelectItem value="ausschüttend">Ausschüttend (Steuer jährlich)</SelectItem>
+                    <SelectItem value="thesaurierend">{t("zins.payoutThes")}</SelectItem>
+                    <SelectItem value="ausschüttend">{t("zins.payoutAus")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -682,12 +788,12 @@ export function RechnerPage() {
                   onCheckedChange={(c) => setZinTaxActive(c === true)}
                 />
                 <label htmlFor="zin-tax" className="text-xs text-charcoal">
-                  Abgeltungsteuer berücksichtigen
+                  {t("zins.taxActive")}
                 </label>
               </div>
               {zinTaxActive && (
                 <div className="space-y-1.5">
-                  <Label>Steuersatz (% inkl. Soli)</Label>
+                  <Label>{t("zins.taxRate")}</Label>
                   <Input value={zinTaxRate} onChange={(e) => setZinTaxRate(e.target.value)} />
                 </div>
               )}
@@ -696,20 +802,22 @@ export function RechnerPage() {
             <div className="space-y-6">
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-standard border border-border bg-card p-4">
-                  <span className="text-xs text-slate">Endkapital (Nominal)</span>
+                  <span className="text-xs text-slate">{t("zins.result.endCapital")}</span>
                   <div className="mt-1 text-xl font-bold text-charcoal">
                     {formatEur(zinResult.endCapitalNominalCents)}
                   </div>
-                  <span className="text-xs text-slate">Real: {formatEur(zinResult.endCapitalRealCents)}</span>
+                  <span className="text-xs text-slate">
+                    Real: {formatEur(zinResult.endCapitalRealCents)}
+                  </span>
                 </div>
                 <div className="rounded-standard border border-border bg-card p-4">
-                  <span className="text-xs text-slate">Summe Erträge</span>
+                  <span className="text-xs text-slate">{t("common.earnings")}</span>
                   <div className="mt-1 text-xl font-bold text-sage">
                     {formatEur(zinResult.totalEarningsCents)}
                   </div>
                 </div>
                 <div className="rounded-standard border border-border bg-card p-4">
-                  <span className="text-xs text-slate">Gezahlte Steuern</span>
+                  <span className="text-xs text-slate">{t("zins.result.earningsNet")}</span>
                   <div className="mt-1 text-xl font-bold text-brick">
                     {formatEur(zinResult.totalTaxesCents)}
                   </div>
@@ -717,7 +825,9 @@ export function RechnerPage() {
               </div>
 
               <div className="rounded-standard border border-border bg-card p-5">
-                <h3 className="mb-3 text-sm font-semibold text-charcoal">Vermögensentwicklung</h3>
+                <h3 className="mb-3 text-sm font-semibold text-charcoal">
+                  {t("common.capitalCurve")}
+                </h3>
                 <div ref={zinChartContainer.ref}>
                   <ReactECharts option={zinChartOption} style={{ height: 300, width: "100%" }} />
                 </div>
@@ -730,13 +840,13 @@ export function RechnerPage() {
         <TabsContent value="entnahme" className="mt-6 space-y-6">
           <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
             <div className="space-y-4 rounded-standard border border-border bg-card p-5">
-              <h2 className="text-sm font-semibold text-charcoal">Eingaben Entnahmeplan</h2>
+              <h2 className="text-sm font-semibold text-charcoal">{t("ent.title")}</h2>
               <div className="space-y-1.5">
-                <Label>Startkapital (€)</Label>
+                <Label>{t("ent.initial")}</Label>
                 <FormattedEuroInput value={entInitial} onChange={setEntInitial} />
               </div>
               <div className="space-y-1.5">
-                <Label>Monatliche Entnahme (€)</Label>
+                <Label>{t("ent.monthly")}</Label>
                 <FormattedEuroInput value={entMonthly} onChange={setEntMonthly} />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -745,7 +855,7 @@ export function RechnerPage() {
                   <Input value={entReturn} onChange={(e) => setEntReturn(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Horizont (Jahre)</Label>
+                  <Label>{t("ent.horizon")}</Label>
                   <Input value={entHorizon} onChange={(e) => setEntHorizon(e.target.value)} />
                 </div>
               </div>
@@ -766,7 +876,7 @@ export function RechnerPage() {
                   onCheckedChange={(c) => setEntAdjustInf(c === true)}
                 />
                 <label htmlFor="ent-inf" className="text-xs text-charcoal">
-                  Entnahme jährlich mit Inflation steigern
+                  {t("ent.adjustInf")}
                 </label>
               </div>
               <div className="flex items-center gap-2">
@@ -776,7 +886,7 @@ export function RechnerPage() {
                   onCheckedChange={(c) => setEntTaxActive(c === true)}
                 />
                 <label htmlFor="ent-tax" className="text-xs text-charcoal">
-                  Abgeltungsteuer auf Erträge berücksichtigen
+                  {t("ent.taxActive")}
                 </label>
               </div>
               {entTaxActive && (
@@ -790,7 +900,7 @@ export function RechnerPage() {
             <div className="space-y-6">
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-standard border border-border bg-card p-4">
-                  <span className="text-xs text-slate">Restkapital nach Horizont</span>
+                  <span className="text-xs text-slate">{t("ent.result.residualCapital")}</span>
                   <div className="mt-1 text-xl font-bold text-charcoal">
                     {formatEur(entResult.endBalanceCents)}
                   </div>
@@ -798,14 +908,18 @@ export function RechnerPage() {
                 <div className="rounded-standard border border-border bg-card p-4">
                   <span className="text-xs text-slate">Kapital reicht bis</span>
                   <div className="mt-1 text-xl font-bold text-charcoal">
-                    {entResult.capitalDepletedInYear ? `${entResult.capitalDepletedInYear}` : "Ende des Horizonts"}
+                    {entResult.capitalDepletedInYear
+                      ? `${entResult.capitalDepletedInYear}`
+                      : "Ende des Horizonts"}
                   </div>
                   {entResult.capitalDepletedAtAge && (
-                    <span className="text-xs text-brick">Alter {entResult.capitalDepletedAtAge}</span>
+                    <span className="text-xs text-brick">
+                      Alter {entResult.capitalDepletedAtAge}
+                    </span>
                   )}
                 </div>
                 <div className="rounded-standard border border-border bg-card p-4">
-                  <span className="text-xs text-slate">Gesamtentnahme</span>
+                  <span className="text-xs text-slate">{t("ent.result.totalWithdrawn")}</span>
                   <div className="mt-1 text-xl font-bold text-sage">
                     {formatEur(entResult.totalWithdrawalsCents)}
                   </div>
@@ -813,7 +927,9 @@ export function RechnerPage() {
               </div>
 
               <div className="rounded-standard border border-border bg-card p-5">
-                <h3 className="mb-3 text-sm font-semibold text-charcoal">Entnahmeverlauf</h3>
+                <h3 className="mb-3 text-sm font-semibold text-charcoal">
+                  {t("common.capitalCurve")}
+                </h3>
                 <div ref={entChartContainer.ref}>
                   <ReactECharts option={entChartOption} style={{ height: 300, width: "100%" }} />
                 </div>
@@ -826,11 +942,12 @@ export function RechnerPage() {
       {/* --- SCENARIO SAVE & LIST PER TAB --- */}
       <section className="rounded-standard border border-border bg-card p-5 space-y-4">
         <h2 className="text-sm font-semibold text-charcoal flex items-center gap-2">
-          <Save className="size-4 text-petrol" /> Gespeicherte Szenarien ({activeTab.toUpperCase()})
+          <Save className="size-4 text-petrol" /> {t("scenarios.savedTitle")} (
+          {activeTab.toUpperCase()})
         </h2>
         <div className="flex gap-2 max-w-md">
           <Input
-            placeholder={`Szenario Name für ${activeTab.toUpperCase()}…`}
+            placeholder={t("scenarios.placeholder")}
             value={scenarioName}
             onChange={(e) => setScenarioName(e.target.value)}
           />
@@ -841,23 +958,39 @@ export function RechnerPage() {
 
         <div className="space-y-2 pt-2">
           {tabSavedScenarios.map((scen) => (
-            <div key={scen.id} className="flex items-center justify-between gap-3 rounded-klein bg-paper p-3 text-xs">
+            <div
+              key={scen.id}
+              className="flex items-center justify-between gap-3 rounded-klein bg-paper p-3 text-xs"
+            >
               <div>
                 <span className="font-semibold text-charcoal">{scen.name}</span>
-                <span className="ml-2 text-slate">({scen.type.toUpperCase()}) · {formatDate(scen.createdAt.slice(0, 10), dateDisplayFormat)}</span>
+                <span className="ml-2 text-slate">
+                  ({scen.type.toUpperCase()}) ·{" "}
+                  {formatDate(scen.createdAt.slice(0, 10), dateDisplayFormat)}
+                </span>
               </div>
               <div className="flex items-center gap-2">
-                <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => handleLoadScenario(scen)}>
-                  <Download className="size-3" /> Laden
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-xs gap-1"
+                  onClick={() => handleLoadScenario(scen)}
+                >
+                  <Download className="size-3" /> {t("scenarios.loadAction")}
                 </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDeleteScenario(scen.id)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={() => handleDeleteScenario(scen.id)}
+                >
                   <Trash2 className="size-3 text-brick" />
                 </Button>
               </div>
             </div>
           ))}
           {tabSavedScenarios.length === 0 && (
-            <p className="text-xs text-slate">Keine gespeicherten Szenarien für {activeTab.toUpperCase()}.</p>
+            <p className="text-xs text-slate">{t("scenarios.noneSaved")}</p>
           )}
         </div>
       </section>

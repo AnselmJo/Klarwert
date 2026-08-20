@@ -240,6 +240,9 @@ export function ProfilPage() {
   const currency = useSettingsStore((s) => s.currency);
   const setCurrency = useSettingsStore((s) => s.setCurrency);
 
+  const language = useSettingsStore((s) => s.language);
+  const setLanguage = useSettingsStore((s) => s.setLanguage);
+
   const dateDisplayFormat = useSettingsStore((s) => s.dateDisplayFormat);
   const setDateDisplayFormat = useSettingsStore((s) => s.setDateDisplayFormat);
 
@@ -458,9 +461,12 @@ export function ProfilPage() {
         <div className="grid gap-6 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="language">Sprache</Label>
-            <Select value="de" disabled>
+            <Select value={language} onValueChange={(val) => void setLanguage(val)}>
               <SelectTrigger id="language"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="de">Deutsch</SelectItem></SelectContent>
+              <SelectContent>
+                <SelectItem value="de">Deutsch</SelectItem>
+                <SelectItem value="en">English</SelectItem>
+              </SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">

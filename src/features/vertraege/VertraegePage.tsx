@@ -18,6 +18,7 @@ const STATUS_LABELS: Record<ContractStatus, string> = {
   price_changed: "Preisänderung erkannt",
   paused: "Pausiert",
   ended: "Beendet",
+  suggested_ended: "Mögl. beendet",
 };
 
 const STATUS_ORDER: Record<ContractStatus, number> = {
@@ -25,7 +26,8 @@ const STATUS_ORDER: Record<ContractStatus, number> = {
   detected: 1,
   confirmed: 2,
   paused: 3,
-  ended: 4,
+  suggested_ended: 4,
+  ended: 5,
 };
 
 const STATUS_COLOR: Record<ContractStatus, string> = {
@@ -33,6 +35,7 @@ const STATUS_COLOR: Record<ContractStatus, string> = {
   confirmed: "bg-sage text-card hover:bg-sage",
   price_changed: "bg-gold text-charcoal hover:bg-gold",
   paused: "bg-slate text-card hover:bg-slate",
+  suggested_ended: "bg-amber-500 text-card hover:bg-amber-600",
   ended: "bg-slate text-card hover:bg-slate",
 };
 

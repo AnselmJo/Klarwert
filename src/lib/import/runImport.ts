@@ -171,13 +171,27 @@ export function detectBankAccountLabels(
   return [...values];
 }
 
+import { z } from "zod";
+
+const ParsedRowSchema = z.object({
+  booking_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ungültiges Buchungsdatum"),
+  value_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ungültiges Wertstellungsdatum").nullable(),
+  counterparty: z.string().min(1, "Empfänger/Sender darf nicht leer sein"),
+  purpose: z.string().nullable(),
+  amount_cents: z.number().int("Betrag muss ein ganzzahliger Cents-Wert sein"),
+  external_id: z.string().nullable(),
+  fingerprint: z.string().min(1, "Fingerprint fehlt"),
+  extra_fields_json: z.string().nullable(),
+});
+
 export function parseRows(input: RunImportInput): { parsed: ParsedRow[]; skipped: number; ignoredOtherAccount: number } {
   const { roleToIndex, rows, dateFormat, decimalFormat, extractCounterpartyFromPurpose } = input;
   const parsed: ParsedRow[] = [];
   let skipped = 0;
   let ignoredOtherAccount = 0;
 
-  for (const row of rows) {
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
     if (input.bankAccountLabelFilter && roleToIndex.bank_account_label !== undefined) {
       const label = (row[roleToIndex.bank_account_label] ?? "").trim();
       if (label !== input.bankAccountLabelFilter) {
@@ -244,7 +258,7 @@ export function parseRows(input: RunImportInput): { parsed: ParsedRow[]; skipped
           ? (row[roleToIndex.external_id] ?? "").trim() || null
           : null;
 
-      parsed.push({
+      const rawParsed = {
         booking_date,
         value_date,
         counterparty,
@@ -253,8 +267,19 @@ export function parseRows(input: RunImportInput): { parsed: ParsedRow[]; skipped
         external_id,
         fingerprint: normalizeFingerprint(booking_date, amount_cents, counterparty),
         extra_fields_json: buildExtraFields(row, roleToIndex, input.roleByColumn, input.headers, input.dataTypeByColumn),
-      });
-    } catch {
+      };
+
+      const result = ParsedRowSchema.safeParse(rawParsed);
+      if (!result.success) {
+        const issues = result.error.issues.map(iss => `${iss.path.join('.')}: ${iss.message}`).join(', ');
+        throw new Error(`Zeile ${i + 1}: Validierungsfehler - ${issues}`);
+      }
+
+      parsed.push(result.data as ParsedRow);
+    } catch (e) {
+      if (e instanceof Error && e.message.startsWith("Zeile ")) {
+        throw e; // Zod-Fehler direkt weiterwerfen (B1 requirement)
+      }
       skipped += 1;
     }
   }

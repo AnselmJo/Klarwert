@@ -472,3 +472,73 @@ export async function seedDefaultMerchants(): Promise<void> {
     }
   }
 }
+
+/**
+ * Prüft, ob ein neuer Alias-Wert bereits einem anderen Händler zugeordnet ist.
+ * Gibt alle konfliktierenden Händler (name + alias) zurück.
+ */
+export async function checkAliasCollisions(
+  matchValue: string,
+  matchField: "counterparty" | "purpose" | "any",
+  excludeMerchantId?: number,
+): Promise<{ merchantId: number; merchantName: string; aliasValue: string; aliasField: string }[]> {
+  const db = await getDb();
+  const normalized = matchValue.trim().toLowerCase();
+  if (!normalized) return [];
+  const rows = await db.select<{ merchant_id: number; display_name: string; match_value: string; match_field: string }[]>(
+    `select m.id as merchant_id, m.display_name, ma.match_value, ma.match_field
+     from merchant_aliases ma
+     join merchants m on m.id = ma.merchant_id
+     where lower(trim(ma.match_value)) = $1
+       and (ma.match_field = $2 or $2 = 'any' or ma.match_field = 'any')
+       and m.is_active = 1
+       and ($3 = 0 or m.id != $3)`,
+    [normalized, matchField, excludeMerchantId ?? 0],
+  );
+  return rows.map((r) => ({
+    merchantId: r.merchant_id,
+    merchantName: r.display_name,
+    aliasValue: r.match_value,
+    aliasField: r.match_field,
+  }));
+}
+
+/** Vorschau: welche eigenen Buchungen wuerde ein neuer Alias treffen (live, vor dem Speichern). */
+export async function previewAliasMatches(
+  matchValue: string,
+  matchField: "counterparty" | "purpose" | "any",
+  matchType: "name_exact" | "name_fuzzy" | "regex",
+): Promise<{ count: number; sample: { booking_date: string; counterparty: string; purpose: string | null; amount_cents: number }[] }> {
+  const db = await getDb();
+  const val = matchValue.trim().toLowerCase();
+  if (!val) return { count: 0, sample: [] };
+
+  let whereClause = "";
+  if (matchType === "name_exact") {
+    const fieldClauses: string[] = [];
+    if (matchField === "counterparty" || matchField === "any") fieldClauses.push(`lower(counterparty) = '${val.replace(/'/g, "''")}'`);
+    if (matchField === "purpose" || matchField === "any") fieldClauses.push(`lower(coalesce(purpose,'')) = '${val.replace(/'/g, "''")}'`);
+    whereClause = fieldClauses.join(" or ");
+  } else if (matchType === "name_fuzzy") {
+    const fieldClauses: string[] = [];
+    if (matchField === "counterparty" || matchField === "any") fieldClauses.push(`lower(counterparty) like '%${val.replace(/'/g, "''")}%'`);
+    if (matchField === "purpose" || matchField === "any") fieldClauses.push(`lower(coalesce(purpose,'')) like '%${val.replace(/'/g, "''")}%'`);
+    whereClause = fieldClauses.join(" or ");
+  } else {
+    // regex: we fall back to a LIKE for the preview (SQLite has no REGEXP by default in Tauri)
+    const fieldClauses: string[] = [];
+    if (matchField === "counterparty" || matchField === "any") fieldClauses.push(`lower(counterparty) like '%${val.replace(/'/g, "''")}%'`);
+    if (matchField === "purpose" || matchField === "any") fieldClauses.push(`lower(coalesce(purpose,'')) like '%${val.replace(/'/g, "''")}%'`);
+    whereClause = fieldClauses.join(" or ");
+  }
+
+  if (!whereClause) return { count: 0, sample: [] };
+
+  const countRows = await db.select<{ n: number }[]>(
+    `select count(*) as n from transactions where is_deleted = 0 and (${whereClause})`,
+  );
+  const sampleRows = await db.select<{ booking_date: string; counterparty: string; purpose: string | null; amount_cents: number }[]>(
+    `select booking_date, counterparty, purpose, amount_cents from transactions where is_deleted = 0 and (${whereClause}) order by booking_date desc limit 25`,
+  );
+  return { count: countRows[0]?.n ?? 0, sample: sampleRows };
+}

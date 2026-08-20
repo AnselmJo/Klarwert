@@ -20,9 +20,10 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import type { ImportProfile } from "@/db/types";
+import type { ParsedImportProfile } from "@/db/repositories/importProfiles";
 import {
   ALL_COLUMN_ROLES,
+
   COLUMN_ROLE_LABELS,
   type ColumnRole,
 } from "@/lib/import/bankProfiles";
@@ -38,9 +39,8 @@ interface ColumnRow {
   role: ColumnRole | "none";
 }
 
-interface BankTemplateEditorModalProps {
-  /** null = neues Template anlegen. Ein is_builtin-Profil wird beim Speichern immer als Kopie angelegt. */
-  profile: ImportProfile | null;
+export interface BankTemplateEditorModalProps {
+  profile: ParsedImportProfile | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
@@ -95,7 +95,7 @@ export function BankTemplateEditorModal({
       setName(isBuiltin ? `${profile.name} (Kopie)` : profile.name);
       let columnMap: Record<string, string> = {};
       try {
-        columnMap = JSON.parse(profile.column_map_json);
+        columnMap = profile.column_map_json;
       } catch {
         columnMap = {};
       }

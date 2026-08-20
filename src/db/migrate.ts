@@ -252,6 +252,32 @@ async function ensureEssentialColumnsExist(): Promise<void> {
   }
 }
 
+async function verifySchemaIntegrity(): Promise<void> {
+  const db = await getDb();
+  const tables = await db.select<{ name: string; sql: string }[]>(
+    "select name, sql from sqlite_master where type='table'",
+  );
+
+  const expectedChecks: Record<string, string[]> = {
+    transactions: ["'merchant'", "'similarity'", "'rule'", "'contract'", "'manual'"],
+    contracts: ["'suggested_ended'", "'detected'", "'confirmed'", "'price_changed'", "'paused'", "'ended'"],
+    assets: ["'account'", "'valuable'", "'giro'", "'tagesgeld'", "'kreditkarte'", "'depot'", "'darlehen'"],
+    persons: ["'adult'", "'child'"],
+  };
+
+  for (const [tableName, checks] of Object.entries(expectedChecks)) {
+    const tableDef = tables.find((t) => t.name === tableName);
+    if (!tableDef) continue;
+    for (const check of checks) {
+      if (!tableDef.sql.includes(check)) {
+        throw new Error(
+          `Schema-Integritätsprüfung fehlgeschlagen: Tabelle '${tableName}' Check-Constraint fehlt '${check}' (Veraltetes Schema).`,
+        );
+      }
+    }
+  }
+}
+
 async function applyMigrations(): Promise<void> {
   const db = await getDb();
 
@@ -358,6 +384,9 @@ async function applyMigrations(): Promise<void> {
   } catch (e) {
     console.warn("Rule-template -> merchant migration notice:", e);
   }
+
+  // B3: Migrations-Integritätsprüfung beim Start
+  await verifySchemaIntegrity();
 }
 
 /**

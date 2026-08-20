@@ -1,14 +1,32 @@
 import { getDb } from "@/db/client";
 import type { ImportProfile, ImportProfileAccountMap } from "@/db/types";
+import { z } from "zod";
 
-export async function listImportProfiles(): Promise<ImportProfile[]> {
-  const db = await getDb();
-  return db.select<ImportProfile[]>(
-    "select * from import_profiles where is_deleted = 0 order by is_builtin desc, name asc",
-  );
+const ColumnMapSchema = z.record(z.string(), z.string());
+
+export interface ParsedImportProfile extends Omit<ImportProfile, "column_map_json"> {
+  column_map_json: Record<string, string>;
 }
 
-export async function findByFingerprint(fingerprint: string): Promise<ImportProfile | null> {
+function parseRow(row: ImportProfile): ParsedImportProfile {
+  let parsedMap: Record<string, string> = {};
+  try {
+    parsedMap = ColumnMapSchema.parse(JSON.parse(row.column_map_json));
+  } catch (e) {
+    console.warn("Invalid column_map_json in DB for profile", row.id, e);
+  }
+  return { ...row, column_map_json: parsedMap };
+}
+
+export async function listImportProfiles(): Promise<ParsedImportProfile[]> {
+  const db = await getDb();
+  const rows = await db.select<ImportProfile[]>(
+    "select * from import_profiles where is_deleted = 0 order by is_builtin desc, name asc",
+  );
+  return rows.map(parseRow);
+}
+
+export async function findByFingerprint(fingerprint: string): Promise<ParsedImportProfile | null> {
   const db = await getDb();
   // Bei identischen Spaltenüberschriften (z. B. eine unveränderte Kopie eines mitgelieferten
   // Bank-Templates) mehrere Profile mit demselben Fingerprint möglich – die eigene/angepasste
@@ -18,7 +36,7 @@ export async function findByFingerprint(fingerprint: string): Promise<ImportProf
     "select * from import_profiles where header_fingerprint = $1 and is_deleted = 0 order by is_builtin asc, id desc limit 1",
     [fingerprint],
   );
-  return rows[0] ?? null;
+  return rows[0] ? parseRow(rows[0]) : null;
 }
 
 export interface CreateImportProfileInput {

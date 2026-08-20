@@ -1,42 +1,73 @@
-const formatter = new Intl.NumberFormat("de-DE", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+import i18n from "@/i18n";
 
-const compactFormatter = new Intl.NumberFormat("de-DE", {
-  maximumFractionDigits: 0,
-});
+function getLocale(): string {
+  return i18n.language === "en" ? "en-US" : "de-DE";
+}
 
-/** Formatiert Integer-Cents als deutschen Euro-Betrag, z. B. 124000 -> "1.240,00 €". */
+function getCurrencyFormatter(): Intl.NumberFormat {
+  return new Intl.NumberFormat(getLocale(), {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function getCompactCurrencyFormatter(): Intl.NumberFormat {
+  return new Intl.NumberFormat(getLocale(), {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: 0,
+  });
+}
+
+function getNumberFormatter(): Intl.NumberFormat {
+  return new Intl.NumberFormat(getLocale(), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function getCompactNumberFormatter(): Intl.NumberFormat {
+  return new Intl.NumberFormat(getLocale(), {
+    maximumFractionDigits: 0,
+  });
+}
+
+/** Formatiert Integer-Cents als lokalen Euro-Betrag, z. B. DE: "1.240,00 €", EN: "€1,240.00". */
 export function formatEur(cents: number): string {
-  return `${formatter.format(cents / 100)} €`;
+  return getCurrencyFormatter().format(cents / 100);
 }
 
-/** Formatiert Integer-Cents als kompakten deutschen Euro-Betrag ohne Cent-Stellen, z. B. 124000 -> "1.240 €". */
+/** Formatiert Integer-Cents als kompakten Euro-Betrag ohne Cent-Stellen, z. B. DE: "1.240 €", EN: "€1,240". */
 export function formatEurCompact(cents: number): string {
-  return `${compactFormatter.format(Math.round(cents / 100))} €`;
+  return getCompactCurrencyFormatter().format(Math.round(cents / 100));
 }
 
-/** Formatiert eine Betrags-Texteingabe beim Verlassen des Feldes mit Tausenderpunkt (ohne €-Symbol). */
+/** Formatiert eine Betrags-Texteingabe beim Verlassen des Feldes mit lokalem Tausenderpunkt (ohne Währungssymbol). */
 export function formatAmountInputOnBlur(input: string): string {
   if (!input.trim()) return input;
   const cents = parseAmountToCents(input);
-  return formatter.format(cents / 100);
+  return getNumberFormatter().format(cents / 100);
 }
 
-/** Formatiert eine Zahl mit Tausender-Punkten für deutsche Darstellung, z. B. 100000 -> "100.000". */
+/** Formatiert eine Zahl mit lokalen Tausender-Punkten, z. B. DE: "100.000", EN: "100,000". */
 export function formatNumberDe(num: number): string {
-  return compactFormatter.format(num);
+  return getCompactNumberFormatter().format(num);
 }
 
 /**
- * Y-Achsen-Beschriftung für Charts (Rechner u. a.): unter 1 Mio. € voller, gerundeter Betrag mit
- * Tausenderpunkt (z. B. "120.000 €"), ab 1 Mio. € abgekürzt (z. B. "1,2 Mio. €").
+ * Y-Achsen-Beschriftung für Charts (Rechner u. a.): unter 1 Mio. € voller, gerundeter Betrag,
+ * ab 1 Mio. € abgekürzt (z. B. DE: "1,2 Mio. €", EN: "€1.2M" o. ä.).
  */
 export function formatAxisAmount(cents: number): string {
   const amount = cents / 100;
   if (Math.abs(amount) >= 1_000_000) {
     const mio = amount / 1_000_000;
+    const locale = getLocale();
+    if (locale === "en-US") {
+      return `€${mio.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M`;
+    }
     return `${mio.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €`;
   }
   return formatEurCompact(cents);

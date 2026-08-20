@@ -1,22 +1,44 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { formatEur, formatEurCompact, formatAxisAmount, parseAmountToCents, addCents } from "@/lib/money";
+import i18n from "@/i18n";
 
 describe("formatEur", () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage("de");
+  });
+
   it("formatiert Integer-Cents als deutschen Euro-Betrag", () => {
-    expect(formatEur(124000)).toBe("1.240,00 €");
-    expect(formatEur(0)).toBe("0,00 €");
-    expect(formatEur(-500)).toBe("-5,00 €");
+    expect(formatEur(124000)).toBe("1.240,00 €");
+    expect(formatEur(0)).toBe("0,00 €");
+    expect(formatEur(-500)).toBe("-5,00 €");
+  });
+
+  it("formatiert Integer-Cents als englischen Euro-Betrag", async () => {
+    await i18n.changeLanguage("en");
+    expect(formatEur(124000)).toBe("€1,240.00");
+    expect(formatEur(0)).toBe("€0.00");
+    expect(formatEur(-500)).toBe("-€5.00");
   });
 });
 
 describe("formatEurCompact / formatAxisAmount", () => {
-  it("rundet ohne Cent-Stellen", () => {
-    expect(formatEurCompact(124050)).toBe("1.241 €");
+  beforeEach(async () => {
+    await i18n.changeLanguage("de");
   });
 
-  it("kürzt ab 1 Mio. € ab", () => {
-    expect(formatAxisAmount(150_000_00)).toBe("150.000 €");
+  it("rundet ohne Cent-Stellen", () => {
+    expect(formatEurCompact(124050)).toBe("1.241 €");
+  });
+
+  it("kürzt ab 1 Mio. € ab (DE)", () => {
+    expect(formatAxisAmount(150_000_00)).toBe("150.000 €");
     expect(formatAxisAmount(1_200_000_00)).toBe("1,2 Mio. €");
+  });
+
+  it("kürzt ab 1 Mio. € ab (EN)", async () => {
+    await i18n.changeLanguage("en");
+    expect(formatAxisAmount(150_000_00)).toBe("€150,000");
+    expect(formatAxisAmount(1_200_000_00)).toBe("€1.2M");
   });
 });
 
