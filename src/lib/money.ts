@@ -80,7 +80,7 @@ export function formatAxisAmount(cents: number): string {
  * der Dezimaltrenner, alle vorherigen Vorkommen desselben Zeichentyps sind Tausendertrenner.
  */
 export function parseDecimalString(input: string): number {
-  let normalized = input.trim().replace(/[€\s+]/g, "");
+  let normalized = input.trim().replace(/[€$\s+]/g, "");
   const lastComma = normalized.lastIndexOf(",");
   const lastPoint = normalized.lastIndexOf(".");
 
@@ -140,5 +140,37 @@ export function addCents(...values: number[]): number {
  * "Letztes Zeichen gewinnt"-Algorithmus robuster ist (Punkt 6).
  */
 export function parseAmountWithFormat(input: string, _format: "de" | "en"): number {
+  return parseAmountToCents(input);
+}
+
+/**
+ * Parst eine Betrags-Texteingabe locale-abhängig in Integer-Cents.
+ *
+ * Grenzfall „1.234" (nur Punkt, drei Nachkommastellen):
+ * - DE-Locale: wird als Tausender interpretiert → 123.400 Cents (1234 €)
+ * - EN-Locale: wird als Dezimal interpretiert → 123 Cents (1.234 $)
+ *
+ * Alle anderen Fälle (Punkt + Komma, oder eindeutiger Dezimaltrenner) werden durch den
+ * „Letztes Zeichen gewinnt"-Algorithmus in parseDecimalString robust aufgelöst.
+ */
+export function parseAmountInput(input: string, locale: "de" | "en" = "de"): number {
+  const trimmed = input.trim().replace(/[€$\s+]/g, "");
+  const lastComma = trimmed.lastIndexOf(",");
+  const lastPoint = trimmed.lastIndexOf(".");
+
+  // Grenzfall: nur ein einziger Punkt, exakt 3 Nachkommastellen → locale-abhängig
+  if (lastPoint !== -1 && lastComma === -1) {
+    const parts = trimmed.split(".");
+    if (parts.length === 2 && parts[1].length === 3) {
+      if (locale === "de") {
+        // DE: "1.234" → Tausender → 123400 Cents
+        const valueStr = trimmed.replace(".", "");
+        const value = Number.parseFloat(valueStr);
+        if (!Number.isNaN(value)) return Math.round(value * 100);
+      }
+      // EN: "1.234" → Dezimaltrenner → 123 Cents (fällt durch zu parseDecimalString)
+    }
+  }
+
   return parseAmountToCents(input);
 }

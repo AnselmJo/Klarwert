@@ -4,29 +4,40 @@ import { createOrUpdateNotification } from "@/db/repositories/notifications";
 
 const MIN_OCCURRENCES = 5;
 
-function normalizeIban(raw: string): string {
+/** Normalisiert einen Kontoidentifikator: Leerzeichen entfernen, Großschreibung. */
+export function normalizeAccountIdentifier(raw: string): string {
   return raw.trim().replace(/\s+/g, "").toUpperCase();
 }
 
-interface IbanGroup {
-  iban: string;
+/** @deprecated Verwende normalizeAccountIdentifier */
+export const normalizeIban = normalizeAccountIdentifier;
+
+interface AccountGroup {
+  identifier: string;
   count: number;
   sampleCounterparty: string;
 }
 
 /**
- * Heuristik "Eigene Konten automatisch vorschlagen" (Bugfix-Runde 3, Punkt 4): taucht dieselbe
- * Empfänger-IBAN, die noch keinem eigenen Konto zugeordnet ist, wiederholt auf (>= 5 Buchungen),
- * wird ein dismissable Hinweis erzeugt – nie automatisch ein Konto angelegt, nur vorgeschlagen.
- * Stimmt der zugehörige Empfängername zusätzlich mit einer bekannten Person überein (Alias oder
- * Personenname selbst, case-insensitiv), ist der Vorschlag konkreter formuliert und die App bietet
- * an, das Konto mit vorausgefüllter (nicht editierbarer) IBAN direkt anzulegen.
+ * Heuristik „Eigene Konten automatisch vorschlagen" (Bugfix-Runde 3, Punkt 4): taucht derselbe
+ * Empfänger-Kontoidentifikator, der noch keinem eigenen Konto zugeordnet ist, wiederholt auf
+ * (>= 5 Buchungen), wird ein dismissable Hinweis erzeugt – nie automatisch ein Konto angelegt,
+ * nur vorgeschlagen.
+ *
+ * Liest jetzt aus `assets.account_identifier` (generalisiert seit Migration 025); fällt für
+ * bestehende Daten auf `assets.iban` zurück.
  */
 export async function detectOwnAccountSuggestions(db: Database): Promise<void> {
-  const ownIbans = await db.select<{ iban: string }[]>(
-    "select iban from assets where is_deleted = 0 and iban is not null",
+  // account_identifier (neu) hat Vorrang; iban (legacy) als Fallback
+  const ownAccounts = await db.select<{ account_identifier: string | null; iban: string | null }[]>(
+    "select account_identifier, iban from assets where is_deleted = 0 and (account_identifier is not null or iban is not null)",
   );
-  const ownIbanSet = new Set(ownIbans.map((r) => normalizeIban(r.iban)));
+  const ownIdentifierSet = new Set(
+    ownAccounts
+      .map((r) => r.account_identifier ?? r.iban ?? "")
+      .filter(Boolean)
+      .map(normalizeAccountIdentifier),
+  );
 
   const rows = await db.select<{ counterparty: string; extra_fields_json: string }[]>(
     "select counterparty, extra_fields_json from transactions where is_deleted = 0 and extra_fields_json is not null",
@@ -34,25 +45,27 @@ export async function detectOwnAccountSuggestions(db: Database): Promise<void> {
 
   const groups = new Map<string, { count: number; counterpartyCounts: Map<string, number> }>();
   for (const row of rows) {
-    let iban: string | null = null;
+    let identifier: string | null = null;
     try {
       const extra = JSON.parse(row.extra_fields_json);
-      if (extra?.recipient_iban) iban = normalizeIban(String(extra.recipient_iban));
+      // Unterstützt sowohl IBAN-basierte (de) als auch andere Identifikatortypen
+      if (extra?.recipient_iban) identifier = normalizeAccountIdentifier(String(extra.recipient_iban));
+      else if (extra?.recipient_account_identifier) identifier = normalizeAccountIdentifier(String(extra.recipient_account_identifier));
     } catch {
       continue;
     }
-    if (!iban || ownIbanSet.has(iban)) continue;
-    const group = groups.get(iban) ?? { count: 0, counterpartyCounts: new Map<string, number>() };
+    if (!identifier || ownIdentifierSet.has(identifier)) continue;
+    const group = groups.get(identifier) ?? { count: 0, counterpartyCounts: new Map<string, number>() };
     group.count += 1;
     group.counterpartyCounts.set(row.counterparty, (group.counterpartyCounts.get(row.counterparty) ?? 0) + 1);
-    groups.set(iban, group);
+    groups.set(identifier, group);
   }
 
-  const qualifying: IbanGroup[] = [];
-  for (const [iban, group] of groups) {
+  const qualifying: AccountGroup[] = [];
+  for (const [identifier, group] of groups) {
     if (group.count < MIN_OCCURRENCES) continue;
     const sampleCounterparty = [...group.counterpartyCounts.entries()].sort((a, b) => b[1] - a[1])[0][0];
-    qualifying.push({ iban, count: group.count, sampleCounterparty });
+    qualifying.push({ identifier, count: group.count, sampleCounterparty });
   }
   if (qualifying.length === 0) return;
 
@@ -73,12 +86,12 @@ export async function detectOwnAccountSuggestions(db: Database): Promise<void> {
     });
 
     const message = personMatch
-      ? `Diese IBAN taucht in ${g.count} Buchungen von "${personMatch.person_name}" auf – gehört sie zu einem deiner Konten?`
-      : `Diese IBAN taucht in ${g.count} Buchungen auf – gehört sie zu einem deiner Konten?`;
+      ? `Dieser Kontoidentifikator taucht in ${g.count} Buchungen von "${personMatch.person_name}" auf – gehört er zu einem deiner Konten?`
+      : `Dieser Kontoidentifikator taucht in ${g.count} Buchungen auf – gehört er zu einem deiner Konten?`;
 
     await createOrUpdateNotification({
       type: "own_account_suggestion",
-      ref_table: `own_account_iban:${g.iban}`,
+      ref_table: `own_account_iban:${g.identifier}`,
       ref_id: 0,
       message,
       priority: "info",

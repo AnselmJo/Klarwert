@@ -29,7 +29,7 @@ export type TransferStatus = "suggested" | "confirmed" | null;
 export type ImportMode = "upsert" | "replace_all";
 export type ImportStatus = "success" | "failed";
 
-export type MerchantAliasMatchType = "iban" | "name_exact" | "name_fuzzy" | "regex";
+export type MerchantAliasMatchType = "account_identifier" | "iban" | "name_exact" | "name_fuzzy" | "regex";
 export type CategorizationMatchedBy =
   | "manual"
   | "user_rule"
@@ -49,6 +49,7 @@ export interface Merchant {
   is_builtin: 0 | 1;
   is_active: 0 | 1;
   is_modified: 0 | 1;
+  country: string;
 }
 
 export interface MerchantAlias {
@@ -99,6 +100,7 @@ export interface ImportProfile {
   import_all_columns: 0 | 1;
   account_column_index: number | null;
   locally_modified: 0 | 1;
+  country: string;
   is_deleted: 0 | 1;
 }
 
@@ -119,7 +121,10 @@ export interface Asset {
   import_profile_id: number | null;
   last_import_at: string | null;
   last_confirmed_balance_cents: number | null;
-  iban: string | null;
+  iban: string | null; // @deprecated: use account_identifier instead
+  account_identifier: string | null;
+  account_identifier_type: "iban" | "us_routing_account" | "other";
+  currency: string;
   is_archived: 0 | 1;
   is_deleted: 0 | 1;
   created_at: string;
@@ -295,6 +300,7 @@ export interface Transaction {
   exclude_from_stats: 0 | 1;
   contract_id: number | null;
   recurring_payment_id: number | null;
+  currency: string;
   is_deleted: 0 | 1;
   created_at: string;
 }

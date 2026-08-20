@@ -24,6 +24,7 @@ import ownAccountSuggestionNotification021 from "@/db/migrations/021_own_account
 import merchantRulesMerge022 from "@/db/migrations/022_merchant_rules_merge.sql?raw";
 import ruleConditionGroups023 from "@/db/migrations/023_rule_condition_groups.sql?raw";
 import pipelineFinalisierung024 from "@/db/migrations/024_pipeline_finalisierung.sql?raw";
+import architekturFinalisierung025 from "@/db/migrations/025_architektur_finalisierung.sql?raw";
 
 interface MigrationDef {
   version: number;
@@ -56,6 +57,7 @@ const MIGRATIONS: MigrationDef[] = [
   { version: 22, name: "merchant_rules_merge", sql: merchantRulesMerge022 },
   { version: 23, name: "rule_condition_groups", sql: ruleConditionGroups023 },
   { version: 24, name: "pipeline_finalisierung", sql: pipelineFinalisierung024 },
+  { version: 25, name: "architektur_finalisierung", sql: architekturFinalisierung025 },
 ];
 
 /**

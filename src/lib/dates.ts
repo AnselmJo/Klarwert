@@ -62,3 +62,19 @@ export function formatDate(iso: string, format: DisplayDateFormat = "dd.MM.yyyy"
     timeZone: "UTC"
   }).format(date);
 }
+/**
+ * Locale-abhängiger Wochenstart: Montag (DE, ISO-Standard) oder Sonntag (US).
+ * Gibt 0 für Sonntag, 1 für Montag zurück (entspricht Date.getDay()-Wochentag).
+ */
+export function getWeekStartDay(): 0 | 1 {
+  return i18n.language === "en" ? 0 : 1;
+}
+
+/**
+ * Locale-abhängige Namens-/Kategorien-Sortierung über `localeCompare`.
+ * Verhindert falsch einsortierte Umlaute (ä/ö/ü) im DE-Kontext.
+ */
+export function localeSortCompare(a: string, b: string): number {
+  const locale = i18n.language === "en" ? "en-US" : "de-DE";
+  return a.localeCompare(b, locale, { sensitivity: "base" });
+}
